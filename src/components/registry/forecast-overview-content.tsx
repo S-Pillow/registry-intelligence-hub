@@ -21,7 +21,7 @@ import {
   type ForecastRealDataCatalogView,
   type ForecastRealDataStringView,
 } from "@/lib/forecast-real-data";
-import { forecastDetailHref } from "@/lib/forecast-routes";
+import { forecastDetailHref, forecastOverviewHref } from "@/lib/forecast-routes";
 
 function scenariosForModel(
   row: ForecastRealDataStringView,
@@ -52,7 +52,7 @@ function toTableRows(
       return {
         stringLabel: row.stringLabel,
         extension: row.extension,
-        measuredDomainCount: row.measuredDomainCount,
+        measuredDomainCount: row.measuredDomainCount ?? null,
         conservative: band.low,
         expected: band.middle,
         optimistic: band.high,
@@ -85,25 +85,39 @@ function toTableRows(
   }));
 }
 
-function formatCount(value: number | null): string {
+function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
   return value.toLocaleString("en-US");
+}
+
+function availabilityLabel(
+  conversionStatus: string,
+  model: ForecastModelKind,
+  conservative: number | null,
+): string {
+  if (conversionStatus === "demand_unavailable") return "Demand unavailable";
+  if (conversionStatus === "estimated") return "Scenarios available";
+  if (model !== "modern" && conservative == null) return "Model unavailable";
+  return "Scenarios not recommended";
 }
 
 export function ForecastOverviewContent({
   catalog,
   accessLabel,
+  initialModel = "modern",
 }: {
   catalog: ForecastCatalogView | ForecastRealDataCatalogView;
   /** Development-only banner. Omit for ordinary / production publication visitors. */
   accessLabel?: string;
+  /** Server-selected model (URL `?model=`). Rankings follow this without client-only state. */
+  initialModel?: ForecastModelKind;
 }) {
   const realCatalog = isForecastRealDataCatalog(catalog) ? catalog : null;
   const availability: ForecastAvailability = useMemo(
     () => ({ enabled: true, labels: catalog.labelSet }),
     [catalog.labelSet],
   );
-  const [model, setModel] = useState<ForecastModelKind>("modern");
+  const model = initialModel;
   const baseRows = useMemo(() => toTableRows(catalog, model), [catalog, model]);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "contested" | "uncontested" | "brand">(
@@ -253,29 +267,44 @@ export function ForecastOverviewContent({
               {(["modern", "historic", "blend"] as const).map((key) => {
                 const availability = realCatalog.modelAvailability[key];
                 const active = model === key;
+                const disabled = availability === "unavailable";
+                const className = `rounded border px-3 py-1.5 text-sm font-semibold capitalize ${
+                  active
+                    ? "border-[#006a56] bg-[#006a56] text-white"
+                    : "border-slate-300 bg-white text-slate-800"
+                } ${disabled ? "pointer-events-none opacity-40" : ""}`;
+                if (disabled) {
+                  return (
+                    <span
+                      key={key}
+                      role="tab"
+                      aria-selected={active}
+                      aria-disabled="true"
+                      className={className}
+                      data-testid={`forecast-model-tab-${key}`}
+                    >
+                      {key}
+                      <span className="ml-1 text-[10px] font-normal uppercase tracking-wide opacity-80">
+                        {availability}
+                      </span>
+                    </span>
+                  );
+                }
                 return (
-                  <button
+                  <Link
                     key={key}
-                    type="button"
+                    href={forecastOverviewHref({ model: key })}
                     role="tab"
                     aria-selected={active}
-                    disabled={availability === "unavailable"}
-                    onClick={() => {
-                      setModel(key);
-                      setPage(1);
-                    }}
-                    className={`rounded border px-3 py-1.5 text-sm font-semibold capitalize disabled:cursor-not-allowed disabled:opacity-40 ${
-                      active
-                        ? "border-[#006a56] bg-[#006a56] text-white"
-                        : "border-slate-300 bg-white text-slate-800"
-                    }`}
+                    className={className}
                     data-testid={`forecast-model-tab-${key}`}
+                    onClick={() => setPage(1)}
                   >
                     {key}
                     <span className="ml-1 text-[10px] font-normal uppercase tracking-wide opacity-80">
                       {availability}
                     </span>
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -396,11 +425,7 @@ export function ForecastOverviewContent({
                     <td className="px-3 py-2 text-right tabular-nums">{formatCount(row.expected)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatCount(row.optimistic)}</td>
                     <td className="px-3 py-2 text-slate-700">
-                      {row.conversionStatus === "estimated"
-                        ? "Scenarios available"
-                        : model !== "modern" && row.conservative == null
-                          ? "Model unavailable"
-                          : "Scenarios not recommended"}
+                      {availabilityLabel(row.conversionStatus, model, row.conservative)}
                     </td>
                     {realCatalog ? (
                       <td className="px-3 py-2 text-xs text-slate-600">{row.statusNote || "—"}</td>

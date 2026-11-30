@@ -27,7 +27,6 @@ import {
 import {
   FORECAST_CONVERSION_FACTORS,
   buildForecastUnits,
-  estimateRegistrationsFromSuffixDemand,
   isCompoundWordCandidate,
   isConfirmedClosedBrandUnit,
   type ForecastUnit,
@@ -73,7 +72,18 @@ export type ForecastExistingRegistryBase = {
   interpretation: "existing_registry_base_as_of_period";
 };
 
-export type ForecastRealDataStringView = ForecastStringView & {
+export type ForecastRealDataRowStatus =
+  | "estimated"
+  | "conversion_not_recommended"
+  | "demand_unavailable";
+
+export type ForecastRealDataStringView = Omit<
+  ForecastStringView,
+  "measuredDomainCount" | "status" | "scenarios"
+> & {
+  measuredDomainCount: number | null;
+  status: ForecastRealDataRowStatus;
+  scenarios: ForecastPublicationScenarioBand | null;
   applicantCount: number;
   applicantLegalNames: string[];
   applicantHrefs: string[];
@@ -151,7 +161,17 @@ export type HistoricMrrLookup = {
    * history is present. Empty when the governing MRR publication lacks depth.
    */
   yearFourByLabel: ReadonlyMap<string, { totalDomains: number; reportingPeriod: string; method: string }>;
+  /** Cohort benchmark applied to 2026 proposals (not string-specific history). */
+  cohortBenchmark: ForecastPublicationScenarioBand | null;
+  cohortSize: number;
+  cohortMethod: string | null;
   historicLimitation: string;
+};
+
+export type ModernCalibration = {
+  factors: { conservative: number; expected: number; optimistic: number } | null;
+  sampleSize: number;
+  note: string;
 };
 
 function normalizeLabel(label: string): string {
@@ -161,18 +181,38 @@ function normalizeLabel(label: string): string {
 function modernScenariosFromDemand(
   domainCount: number,
   compound: boolean,
-): { status: "estimated" | "conversion_not_recommended"; scenarios: ForecastPublicationScenarioBand | null } {
+  calibration: ModernCalibration | null,
+): {
+  status: ForecastRealDataRowStatus;
+  scenarios: ForecastPublicationScenarioBand | null;
+  factorNote: string;
+} {
   if (!compound) {
-    return { status: "conversion_not_recommended", scenarios: null };
+    return {
+      status: "conversion_not_recommended",
+      scenarios: null,
+      factorNote:
+        "ActiveDNS matches measured, but conversion is reserved for word-like / compound labels (length ≥ 3).",
+    };
   }
-  const range = estimateRegistrationsFromSuffixDemand(domainCount);
+  if (!calibration?.factors) {
+    return {
+      status: "conversion_not_recommended",
+      scenarios: null,
+      factorNote:
+        calibration?.note ??
+        "Modern conversion factors are unavailable for this panel — legacy 0.8/1.9/3.2 factors are not applied to .com-inclusive counts without recalibration.",
+    };
+  }
+  const f = calibration.factors;
   return {
     status: "estimated",
     scenarios: {
-      low: range.conservative,
-      middle: range.expected,
-      high: range.optimistic,
+      low: Math.round(domainCount * f.conservative),
+      middle: Math.round(domainCount * f.expected),
+      high: Math.round(domainCount * f.optimistic),
     },
+    factorNote: calibration.note,
   };
 }
 
@@ -294,18 +334,30 @@ function buildModelsForUnit(args: {
   confirmedClosedBrand: boolean;
   measuredCount: number | null;
   activednsSnapshotDate: string;
+  referencePanelTlds: string[];
   historic: HistoricMrrLookup | null;
+  modernCalibration: ModernCalibration | null;
 }): {
   models: ForecastRealDataStringView["models"];
-  status: ForecastStringView["status"];
+  status: ForecastRealDataRowStatus;
   scenarios: ForecastPublicationScenarioBand | null;
   existingRegistryBase: ForecastExistingRegistryBase | null;
   activeModel: ForecastModelKind;
 } {
-  const { unit, confirmedClosedBrand, measuredCount, activednsSnapshotDate, historic } = args;
+  const {
+    unit,
+    confirmedClosedBrand,
+    measuredCount,
+    activednsSnapshotDate,
+    referencePanelTlds,
+    historic,
+    modernCalibration,
+  } = args;
+
+  const panelNote = `ActiveDNS demand panel (${referencePanelTlds.map((t) => `.${t}`).join(", ")}). Observed DNS domains ≠ all registrations.`;
 
   let modern: ForecastModelResult;
-  let status: ForecastStringView["status"] = "conversion_not_recommended";
+  let status: ForecastRealDataRowStatus = "conversion_not_recommended";
   let scenarios: ForecastPublicationScenarioBand | null = null;
 
   if (confirmedClosedBrand) {
@@ -321,30 +373,35 @@ function buildModelsForUnit(args: {
           ? "No ActiveDNS measured count joined for this label."
           : `Measured matches=${measuredCount}; scenarios withheld for brand-closed strings.`,
     };
+    status = measuredCount == null ? "demand_unavailable" : "conversion_not_recommended";
   } else if (measuredCount == null) {
     modern = {
       kind: "modern",
       availability: "unavailable",
       scenarios: null,
       rationale:
-        "No ActiveDNS mid-panel measured count is available for this selected string. Missing evidence is not replaced with zero.",
+        "No ActiveDNS measured count is available for this selected string. Missing evidence is not replaced with zero; the string remains listed as unavailable.",
       sourceDates: [],
       coverageNote: null,
     };
+    status = "demand_unavailable";
   } else {
-    const modernBand = modernScenariosFromDemand(measuredCount, unit.compoundWordCandidate);
+    const modernBand = modernScenariosFromDemand(
+      measuredCount,
+      unit.compoundWordCandidate,
+      modernCalibration,
+    );
     status = modernBand.status;
     scenarios = modernBand.scenarios;
     modern = {
       kind: "modern",
-      availability: modernBand.scenarios ? "experimental" : "experimental",
+      availability: modernBand.scenarios ? "available" : "experimental",
       scenarios: modernBand.scenarios,
       rationale: modernBand.scenarios
-        ? `ActiveDNS mid-panel suffix matches × experimental factors ${FORECAST_CONVERSION_FACTORS.conservative} / ${FORECAST_CONVERSION_FACTORS.expected} / ${FORECAST_CONVERSION_FACTORS.optimistic} (Low / Middle / High) for ${"approximately four years after launch"}. Factors remain experimental — not historically calibrated.`
-        : "ActiveDNS matches measured, but experimental conversion is reserved for word-like / compound labels (length ≥ 3).",
+        ? `ActiveDNS panel suffix matches × recalibrated factors ${modernCalibration!.factors!.conservative.toFixed(3)} / ${modernCalibration!.factors!.expected.toFixed(3)} / ${modernCalibration!.factors!.optimistic.toFixed(3)} (Low / Middle / High). ${modernBand.factorNote}`
+        : modernBand.factorNote,
       sourceDates: [activednsSnapshotDate],
-      coverageNote:
-        "Panel-limited (.net .org .info .biz .app .dev); .com not represented. Observed DNS domains ≠ all registrations.",
+      coverageNote: panelNote,
     };
   }
 
@@ -361,22 +418,25 @@ function buildModelsForUnit(args: {
     }
   }
 
-  const y4 = historic?.yearFourByLabel.get(unit.stringLabel) ?? null;
   let historicModel: ForecastModelResult;
-  if (y4) {
-    // Reproduce a Low/Middle/High band around the observed Y+4 point using the
-    // same relative experimental spreads as Modern only when a real Y+4 point exists.
-    const middle = y4.totalDomains;
+  if (historic?.cohortBenchmark && !confirmedClosedBrand) {
     historicModel = {
       kind: "historic",
       availability: "available",
-      scenarios: {
-        low: Math.round(middle * (FORECAST_CONVERSION_FACTORS.conservative / FORECAST_CONVERSION_FACTORS.expected)),
-        middle,
-        high: Math.round(middle * (FORECAST_CONVERSION_FACTORS.optimistic / FORECAST_CONVERSION_FACTORS.expected)),
-      },
-      rationale: `Observed MRR total-domains near fourth year after delegation (${y4.method}).`,
-      sourceDates: [y4.reportingPeriod],
+      scenarios: { ...historic.cohortBenchmark },
+      rationale: `Historic benchmark from ${historic.cohortSize} open/generic 2012-round registries near year four (${historic.cohortMethod}). This is a comparable-operating-registry band for 2026 proposals — not a claim that .${unit.stringLabel} already has historical registrations.`,
+      sourceDates: [historic.sourceReportingPeriod, historic.asOfDate],
+      coverageNote: existingRegistryBase
+        ? `Separate existing-registry context: ${existingRegistryBase.totalDomains.toLocaleString("en-US")} domains for .${existingRegistryBase.tldAsciiLabel} as of ${existingRegistryBase.reportingPeriod}.`
+        : null,
+    };
+  } else if (confirmedClosedBrand) {
+    historicModel = {
+      kind: "historic",
+      availability: "unavailable",
+      scenarios: null,
+      rationale: "Historic cohort benchmark is not applied to confirmed closed-brand strings.",
+      sourceDates: historic ? [historic.sourceReportingPeriod] : [],
       coverageNote: null,
     };
   } else {
@@ -386,11 +446,9 @@ function buildModelsForUnit(args: {
       scenarios: null,
       rationale:
         historic?.historicLimitation ??
-        "Approximate fourth-year historic benchmark unavailable — governing MRR publication lacks adequate post-delegation depth for this label.",
+        "Historic cohort benchmark unavailable.",
       sourceDates: historic ? [historic.sourceReportingPeriod, historic.asOfDate] : [],
-      coverageNote: existingRegistryBase
-        ? `An existing registry base of ${existingRegistryBase.totalDomains.toLocaleString("en-US")} domains is observed in MRR for .${existingRegistryBase.tldAsciiLabel} as of ${existingRegistryBase.reportingPeriod}; that mature base is not treated as a fourth-year forecast.`
-        : null,
+      coverageNote: null,
     };
   }
 
@@ -400,7 +458,7 @@ function buildModelsForUnit(args: {
       kind: "blend",
       availability: "available",
       scenarios: blendScenarios(modern.scenarios, historicModel.scenarios),
-      rationale: `Equal-weight blend of Modern and Historic middles (weights ${FORECAST_BLEND_WEIGHTS.modern} / ${FORECAST_BLEND_WEIGHTS.historic}).`,
+      rationale: `Equal-weight blend of Modern (demand×calibrated factors) and Historic (2012-round Y≈4 cohort p25/p50/p75). Weights ${FORECAST_BLEND_WEIGHTS.modern}/${FORECAST_BLEND_WEIGHTS.historic} because both inputs share an approximately four-year registration horizon and neither alone dominates measurement basis.`,
       sourceDates: [...modern.sourceDates, ...historicModel.sourceDates],
       coverageNote: null,
     };
@@ -410,7 +468,7 @@ function buildModelsForUnit(args: {
       availability: "unavailable",
       scenarios: null,
       rationale:
-        "Blend requires both Modern and Historic scenario bands. Historic fourth-year evidence is missing for this string, so Blend is withheld rather than invented.",
+        "Blend requires both Modern and Historic scenario bands with documented weights. Missing Modern and/or Historic evidence is not replaced with fabricated numbers.",
       sourceDates: [],
       coverageNote: null,
     };
@@ -419,9 +477,9 @@ function buildModelsForUnit(args: {
   return {
     models: { modern, historic: historicModel, blend },
     status,
-    scenarios,
+    scenarios: confirmedClosedBrand ? null : scenarios ?? historicModel.scenarios,
     existingRegistryBase,
-    activeModel: "modern",
+    activeModel: modern.scenarios ? "modern" : historicModel.scenarios ? "historic" : "modern",
   };
 }
 
@@ -435,6 +493,7 @@ export function buildForecastRealDataCatalog(options: {
   sourceUrl: string;
   attribution: string;
   historic?: HistoricMrrLookup | null;
+  modernCalibration?: ModernCalibration | null;
 }): ForecastRealDataCatalogView {
   const { document } = options;
   if (!document.snapshotId.includes("string-confirmation")) {
@@ -448,6 +507,7 @@ export function buildForecastRealDataCatalog(options: {
   const historicalContext = buildForecastHistoricalContext(document);
   const coverage = buildApplicationCoverage(document, units, brandUnits.length);
   const scdReady = resolveScdContentionEvidenceStatus(document);
+  const modernCalibration = options.modernCalibration ?? null;
 
   const selectionModesByLabel = new Map<string, Set<ApplicationStringSelectionMode>>();
   for (const app of document.applications) {
@@ -466,37 +526,43 @@ export function buildForecastRealDataCatalog(options: {
   let notRecommended = 0;
   let zeroMeasured = 0;
   let missingMeasured = 0;
+  let measuredPresent = 0;
 
   for (const unit of units) {
     const confirmedClosedBrand = isConfirmedClosedBrandUnit(unit);
     const hasMeasured = options.measuredByLabel.has(unit.stringLabel);
     const measuredCount = hasMeasured ? options.measuredByLabel.get(unit.stringLabel)! : null;
 
-    // Never fabricate a measured count when evidence is absent — omit from rankings.
-    if (measuredCount == null) {
-      missingMeasured += 1;
-      continue;
+    if (measuredCount == null) missingMeasured += 1;
+    else {
+      measuredPresent += 1;
+      if (measuredCount === 0) zeroMeasured += 1;
     }
-    if (measuredCount === 0) zeroMeasured += 1;
 
     const built = buildModelsForUnit({
       unit,
       confirmedClosedBrand,
       measuredCount,
       activednsSnapshotDate: options.activednsSnapshotDate,
+      referencePanelTlds: options.referencePanelTlds,
       historic: options.historic ?? null,
+      modernCalibration,
     });
 
-    const rowStatus = confirmedClosedBrand ? "conversion_not_recommended" : built.status;
-    if (rowStatus === "estimated") estimated += 1;
+    if (built.status === "estimated") estimated += 1;
     else notRecommended += 1;
+
+    // Active display scenarios: prefer Modern; fall back to Historic benchmark when Modern conversion is withheld.
+    const displayScenarios =
+      built.models.modern.scenarios ??
+      (built.status === "demand_unavailable" ? null : built.models.historic.scenarios);
 
     strings.push({
       stringLabel: unit.stringLabel,
       extension: `.${unit.stringLabel}`,
       measuredDomainCount: measuredCount,
-      status: rowStatus,
-      scenarios: confirmedClosedBrand ? null : built.scenarios,
+      status: built.status,
+      scenarios: confirmedClosedBrand ? null : displayScenarios,
       brandDesignationObserved: unit.brandApplicationCount > 0,
       contested: unit.contested,
       origins: ["applied-string"],
@@ -523,24 +589,36 @@ export function buildForecastRealDataCatalog(options: {
 
   strings.sort((a, b) => a.stringLabel.localeCompare(b.stringLabel));
 
+  const modernAvailable = strings.some((s) => s.models.modern.availability === "available");
   const historicAvailable = strings.some((s) => s.models.historic.availability === "available");
   const blendAvailable = strings.some((s) => s.models.blend.availability === "available");
 
-  const historicNote =
-    options.historic?.historicLimitation ??
-    "Historic fourth-year model unavailable: governing ICANN MRR market-baseline publication does not provide adequate post-delegation history.";
+  const historicNote = historicAvailable
+    ? `Historic Low/Middle/High are p25/p50/p75 of ${options.historic?.cohortSize ?? 0} open/generic 2012-round Y≈4 MRR outcomes (${options.historic?.cohortMethod}). Applied as a comparable-registry benchmark — not string-specific history.`
+    : options.historic?.historicLimitation ??
+      "Historic fourth-year cohort benchmark unavailable.";
+
+  const modernNote = modernAvailable
+    ? modernCalibration?.note ??
+      "Modern uses ActiveDNS demand × recalibrated conversion factors."
+    : modernCalibration?.note ??
+      "Modern conversion unavailable until factors are recalibrated for the current demand panel.";
+
+  const conversionFactors = modernCalibration?.factors
+    ? { ...modernCalibration.factors }
+    : { ...FORECAST_CONVERSION_FACTORS };
 
   return {
     kind: FORECAST_REAL_DATA_KIND,
     schemaVersion: FORECAST_REAL_DATA_SCHEMA_VERSION,
     heading: "Experimental Registration Forecast — 2026",
     summary: {
-      measuredStringCount: strings.length,
+      measuredStringCount: measuredPresent,
       estimatedStringCount: estimated,
       conversionNotRecommendedCount: notRecommended,
       zeroMeasuredDemandCount: zeroMeasured,
     },
-    conversionFactors: { ...FORECAST_CONVERSION_FACTORS },
+    conversionFactors,
     publicScenarioLabels: { ...FORECAST_PUBLIC_SCENARIO_LABELS },
     snapshotDate: options.activednsSnapshotDate,
     referencePanelTlds: [...options.referencePanelTlds],
@@ -550,19 +628,19 @@ export function buildForecastRealDataCatalog(options: {
     sourcePreviewSha256: options.measuredDemandSourceId,
     sourceAggregateSha256: options.measuredDemandSourceId,
     disclaimer:
-      "These figures are experimental estimates, not facts. Current strings come from ICANN String Confirmation Day. Measured matches count existing domains whose second-level names equal or literally end with the proposed string (ActiveDNS mid-panel). Historic fourth-year outcomes and Blend are shown only when source evidence exists — never invented.",
+      "These figures are experimental estimates, not facts. Current strings come from ICANN String Confirmation Day. Measured matches count existing domains whose second-level names equal or literally end with the proposed string (ActiveDNS demand panel including .com when present). Historic values are 2012-round cohort benchmarks near year four — not claims that a 2026 proposed string already has registrations. Blend is shown only when Modern and Historic bands both exist.",
     methodologySummary:
-      "Universe: SCD selected/current strings (withdrawn excluded; deactivated originals kept as historical context). Modern: ActiveDNS mid-panel suffix-demand × experimental 0.8 / 1.9 / 3.2 factors when the label is word-like. Historic: approximate fourth-year MRR total-domains when post-delegation coverage exists; otherwise unavailable. Blend: equal-weight Modern/Historic only when both bands exist.",
+      "Universe: SCD selected/current strings (withdrawn excluded; deactivated originals kept as historical context; unmeasured strings retained as unavailable). Modern: ActiveDNS demand-panel suffix matches × empirically recalibrated Low/Middle/High factors from cohort Y≈4 MRR ÷ demand ratios (legacy 0.8/1.9/3.2 not applied to the .com-inclusive panel). Historic: p25/p50/p75 of bounded open/generic 2012-round Y≈4 MRR outcomes. Blend: equal-weight Modern/Historic when both bands exist.",
     limitations: [
       coverage.coverageNote,
-      "ActiveDNS mid-panel excludes .com and other TLDs; counts understate broader suffix demand.",
-      "Modern conversion factors are experimental and not historically calibrated against fourth-year MRR outcomes.",
+      `ActiveDNS panel TLDs: ${options.referencePanelTlds.map((t) => `.${t}`).join(", ")}.`,
+      modernNote,
       historicNote,
-      "Blend is unavailable when Historic is unavailable — weights are not applied to fabricate a combined estimate.",
+      "Blend is unavailable when either Modern or Historic is unavailable — weights are not applied to fabricate a combined estimate.",
       "Brand-designated strings retain measured matches but withhold registration scenarios.",
       ...(missingMeasured > 0
         ? [
-            `${missingMeasured} selected current string(s) lacked ActiveDNS measured counts and were omitted from numeric rankings (not zero-filled).`,
+            `${missingMeasured} selected current string(s) lacked ActiveDNS measured counts and are listed with demand unavailable (not zero-filled, not dropped).`,
           ]
         : []),
     ],
@@ -570,16 +648,15 @@ export function buildForecastRealDataCatalog(options: {
     labelSet: strings.map((s) => s.stringLabel),
     applicationCoverage: coverage,
     modelAvailability: {
-      modern: "experimental",
+      modern: modernAvailable ? "available" : "experimental",
       historic: historicAvailable ? "available" : "unavailable",
       blend: blendAvailable ? "available" : "unavailable",
     },
     modelNotes: {
-      modern:
-        "ActiveDNS-measured current domain-name demand with experimental Low/Middle/High conversion.",
+      modern: modernNote,
       historic: historicNote,
       blend:
-        "Equal-weight combination of Modern and Historic, only when both scenario bands exist for the string.",
+        "Equal-weight combination of Modern and Historic when both scenario bands exist for the string.",
     },
     historicalContext,
     measuredDemandSourceId: options.measuredDemandSourceId,
@@ -598,6 +675,60 @@ export function isForecastRealDataCatalog(
   );
 }
 
+/**
+ * Overview client payload: keep ranking/filter fields, drop per-string applicant
+ * lists and unused model scenario bands so the RSC→client hydration stays reliable.
+ */
+export function slimForecastRealDataCatalogForOverview(
+  catalog: ForecastRealDataCatalogView,
+  activeModel: ForecastModelKind,
+): ForecastRealDataCatalogView {
+  return {
+    ...catalog,
+    strings: catalog.strings.map((row) => ({
+      stringLabel: row.stringLabel,
+      extension: row.extension,
+      measuredDomainCount: row.measuredDomainCount,
+      status: row.status,
+      scenarios: row.models[activeModel].scenarios,
+      brandDesignationObserved: row.brandDesignationObserved,
+      contested: row.contested,
+      origins: row.origins,
+      sourceDetail: row.sourceDetail,
+      applicantCount: row.applicantCount,
+      applicantLegalNames: [],
+      applicantHrefs: [],
+      applicationIds: [],
+      brandApplicationCount: row.brandApplicationCount,
+      confirmedClosedBrand: row.confirmedClosedBrand,
+      selectionModes: row.selectionModes,
+      scdContentionStatus: row.scdContentionStatus,
+      officialContentionSetIds: [],
+      models: {
+        modern: slimModelResult(row.models.modern, activeModel === "modern"),
+        historic: slimModelResult(row.models.historic, activeModel === "historic"),
+        blend: slimModelResult(row.models.blend, activeModel === "blend"),
+      },
+      activeModel,
+      existingRegistryBase: null,
+    })),
+  };
+}
+
+function slimModelResult(
+  model: ForecastModelResult,
+  keepScenarios: boolean,
+): ForecastModelResult {
+  return {
+    kind: model.kind,
+    availability: model.availability,
+    scenarios: keepScenarios ? model.scenarios : null,
+    rationale: "",
+    sourceDates: keepScenarios ? model.sourceDates : [],
+    coverageNote: null,
+  };
+}
+
 /** Empty historic lookup documenting the MRR depth limitation (no fabricated Y+4). */
 export function unavailableHistoricMrrLookup(meta: {
   sourceReportingPeriod: string;
@@ -610,6 +741,9 @@ export function unavailableHistoricMrrLookup(meta: {
     asOfDate: meta.asOfDate,
     existingBaseByLabel: meta.existingBaseByLabel ?? new Map(),
     yearFourByLabel: new Map(),
+    cohortBenchmark: null,
+    cohortSize: 0,
+    cohortMethod: null,
     historicLimitation: meta.limitation,
   };
 }

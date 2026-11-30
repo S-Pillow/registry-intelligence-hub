@@ -5,6 +5,11 @@ import { loadForecastCatalog } from "@/lib/forecast-catalog-server";
 import { loadHubRegistryData } from "@/lib/hub-registry-data-server";
 import { loadPromotedClaimActualityState } from "@/lib/claim-actuality-server";
 import {
+  isForecastRealDataCatalog,
+  slimForecastRealDataCatalogForOverview,
+} from "@/lib/forecast-real-data";
+import { parseForecastModelParam } from "@/lib/forecast-routes";
+import {
   buildExampleForecastRows,
   defaultUnavailableSuffixDemandEvidence,
 } from "@/lib/registration-forecast";
@@ -20,12 +25,21 @@ export const dynamic = "force-dynamic";
  * When the integrated catalog gate is on but the release artifact is missing/corrupt,
  * `src/proxy.ts` returns HTTP 503 before this page renders.
  */
-export default async function RegistrationForecastPage() {
+export default async function RegistrationForecastPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ model?: string | string[] }>;
+}) {
   const loaded = await loadForecastCatalog();
   if (loaded.status === "ok") {
+    const model = parseForecastModelParam((await searchParams).model);
+    const catalog = isForecastRealDataCatalog(loaded.catalog)
+      ? slimForecastRealDataCatalogForOverview(loaded.catalog, model)
+      : loaded.catalog;
     return (
       <ForecastOverviewContent
-        catalog={loaded.catalog}
+        catalog={catalog}
+        initialModel={model}
         accessLabel={
           loaded.mode === "real-data"
             ? "SCD real-data preview"

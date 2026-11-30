@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { MID_PANEL_TLDS, SuffixDemandCounterError, type PanelManifest } from "./types";
+import {
+  FORECAST_DEMAND_PANEL_TLDS,
+  MID_PANEL_TLDS,
+  SuffixDemandCounterError,
+  type PanelManifest,
+} from "./types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHA_RE = /^[a-f0-9]{64}$/;
@@ -56,16 +61,26 @@ export function assertPanelManifest(value: unknown): PanelManifest {
 
 /** Ensure the manifest covers exactly the approved mid-panel TLD set. */
 export function assertMidPanelCoverage(manifest: PanelManifest): void {
+  assertExactTldCoverage(manifest, MID_PANEL_TLDS, "approved mid-panel set");
+}
+
+/** Ensure the manifest covers exactly the DATA-02 demand panel (mid-panel + .com). */
+export function assertForecastDemandPanelCoverage(manifest: PanelManifest): void {
+  assertExactTldCoverage(manifest, FORECAST_DEMAND_PANEL_TLDS, "forecast demand panel (.com-inclusive)");
+}
+
+function assertExactTldCoverage(
+  manifest: PanelManifest,
+  expected: readonly string[],
+  label: string,
+): void {
   const have = [...new Set(manifest.panel.map((p) => p.tld))].sort();
-  const want = [...MID_PANEL_TLDS].sort();
+  const want = [...expected].sort();
   if (have.length !== want.length || have.some((t, i) => t !== want[i])) {
-    throw new SuffixDemandCounterError(
-      "Manifest TLD coverage does not match the approved mid-panel set",
-      [
-        `expected: ${want.join(", ")}`,
-        `actual: ${have.join(", ")}`,
-      ],
-    );
+    throw new SuffixDemandCounterError(`Manifest TLD coverage does not match the ${label}`, [
+      `expected: ${want.join(", ")}`,
+      `actual: ${have.join(", ")}`,
+    ]);
   }
 }
 

@@ -7,7 +7,12 @@ import {
   type ResolvedCandidates,
 } from "./candidates";
 import { MATCHING_POLICY } from "./match";
-import { assertMidPanelCoverage, assertPanelManifest, loadPanelManifest } from "./manifest";
+import {
+  assertForecastDemandPanelCoverage,
+  assertMidPanelCoverage,
+  assertPanelManifest,
+  loadPanelManifest,
+} from "./manifest";
 import { streamPanelFile } from "./stream-file";
 import { buildSuffixMatchIndex } from "./suffix-trie";
 import {
@@ -44,6 +49,8 @@ export type RunSuffixDemandCounterOptions = {
   candidates?: readonly string[];
   /** Require exact mid-panel TLD coverage (default true). */
   requireMidPanel?: boolean;
+  /** Require DATA-02 .com-inclusive demand panel (overrides mid-panel when true). */
+  requireForecastDemandPanel?: boolean;
   /** Test-only escape hatch for writing outside `.data/`. */
   allowNonDataOutput?: boolean;
   cwd?: string;
@@ -80,7 +87,8 @@ export async function runSuffixDemandCounter(
     }
 
     const manifest = await loadPanelManifest(manifestPath);
-    if (requireMidPanel) assertMidPanelCoverage(manifest);
+    if (options.requireForecastDemandPanel) assertForecastDemandPanelCoverage(manifest);
+    else if (requireMidPanel) assertMidPanelCoverage(manifest);
 
     const resolved = await resolveCandidates(candidateMode, options, cwd);
     await assertInputFilesExist(inputDir, manifest);

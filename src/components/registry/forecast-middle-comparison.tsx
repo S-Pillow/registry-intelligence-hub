@@ -3,7 +3,8 @@
 import { ForecastLink, type ForecastAvailability } from "@/components/registry/forecast-link";
 import { sharedMiddleScenarioScaleMax } from "@/lib/forecast-publication-candidate";
 
-function formatCount(value: number): string {
+function formatCount(value: number | null | undefined): string {
+  if (value == null) return "—";
   return value.toLocaleString("en-US");
 }
 
@@ -11,7 +12,7 @@ export type ForecastMiddleComparisonRow = {
   stringLabel: string;
   extension: string;
   middle: number | null;
-  measuredDomainCount: number;
+  measuredDomainCount: number | null;
 };
 
 /**

@@ -177,6 +177,23 @@ describe("loadForecastCatalog integrity", () => {
     expect("kind" in result.catalog && (result.catalog as { kind?: string }).kind).toBe(
       "scd-real-data-forecast-v1",
     );
+    expect(result.catalog.referencePanelTlds).toContain("com");
     expect(JSON.stringify(result.catalog)).not.toMatch(/\/root\/|\.data\//);
+  });
+
+  it("fails closed when real-data is requested but the aggregate pin is missing", async () => {
+    const root = await fixtureRootWithPreview();
+    const result = await loadForecastCatalog({
+      cwd: root,
+      env: {
+        NODE_ENV: "development",
+        RIH_FORECAST_LOCAL_PREVIEW: "1",
+        RIH_FORECAST_REAL_DATA: "1",
+      } as NodeJS.ProcessEnv,
+    });
+    expect(result.status).toBe("error");
+    if (result.status !== "error") return;
+    expect(result.reason).toMatch(/Real-data forecast unavailable/i);
+    expect(result.reason).not.toMatch(/experimental-forecast-publication-candidate/i);
   });
 });

@@ -12,6 +12,13 @@ export const ACTIVEDNS_SOURCE_URL = "https://activedns.net/";
 export const MID_PANEL_TLDS = ["net", "org", "info", "biz", "app", "dev"] as const;
 export type MidPanelTld = (typeof MID_PANEL_TLDS)[number];
 
+/**
+ * RIH-FCAST-DATA-02 demand panel: mid-panel plus public .com.
+ * Conversion factors must be recalibrated when this set is used.
+ */
+export const FORECAST_DEMAND_PANEL_TLDS = ["net", "org", "info", "biz", "app", "dev", "com"] as const;
+export type ForecastDemandPanelTld = (typeof FORECAST_DEMAND_PANEL_TLDS)[number];
+
 export type CandidateMode =
   | "example-list"
   | "applications-document-v2"

@@ -267,7 +267,11 @@ export async function loadForecastCatalog(options?: {
           mode: "real-data",
         };
       }
-      // Fall through to pinned candidate when SCD/ActiveDNS real-data cannot load.
+      // Do not silently substitute the SHA-pinned example/candidate catalog.
+      return {
+        status: "error",
+        reason: `Real-data forecast unavailable: ${real.reason}`,
+      };
     }
     return loadLocalPreviewCatalog(cwd);
   }

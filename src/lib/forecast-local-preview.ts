@@ -20,11 +20,11 @@ export const FORECAST_LOCAL_PREVIEW_PAGE_SIZE = 25;
 export type ForecastLocalPreviewRowView = {
   stringLabel: string;
   extension: string;
-  measuredDomainCount: number;
+  measuredDomainCount: number | null;
   conservative: number | null;
   expected: number | null;
   optimistic: number | null;
-  conversionStatus: "estimated" | "conversion_not_recommended";
+  conversionStatus: "estimated" | "conversion_not_recommended" | "demand_unavailable";
   statusNote: string;
   brandDesignationObserved: boolean | null;
   contested: boolean | null;
@@ -169,7 +169,14 @@ export function sortForecastPreviewRows(
     if (sortKey === "extension") {
       cmp = a.stringLabel.localeCompare(b.stringLabel);
     } else if (sortKey === "measured") {
-      cmp = a.measuredDomainCount - b.measuredDomainCount;
+      const aNull = a.measuredDomainCount == null;
+      const bNull = b.measuredDomainCount == null;
+      if (aNull && bNull) cmp = 0;
+      else if (aNull) cmp = 1;
+      else if (bNull) cmp = -1;
+      else cmp = (a.measuredDomainCount ?? 0) - (b.measuredDomainCount ?? 0);
+      if (!aNull && !bNull) cmp *= dir;
+      return cmp || a.stringLabel.localeCompare(b.stringLabel);
     } else {
       // expected: nulls always after numeric estimates
       const aNull = a.expected == null;

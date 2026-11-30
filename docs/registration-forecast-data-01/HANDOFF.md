@@ -1,35 +1,52 @@
-# RIH-FCAST-DATA-01 — Real 2026 Forecast Integration
+# RIH-FCAST-DATA-02 — Extend Real Registration Evidence
 
-## Sources
-- **Applications:** ICANN String Confirmation Day browser payload `snap-aps-2026-applications-string-confirmation-v1` (published 2026-11-17; retrieved 2026-11-18). Contention overlay `snap-aps-2026-contention-string-confirmation-v1`.
-- **ActiveDNS:** Mid-panel aggregate `.data/suffix-demand/rih-fcast-04b-2026-11-07-observed-aggregate.json` (snapshot 2026-11-07; panel `.net .org .info .biz .app .dev`).
-- **MRR:** Governing market-baseline publication (as-of 2026-10-27, source period 2026-06). Used for existing-registry base context only.
+Continues DATA-01 on `feature/rih-fcast-data-01`.
 
-## Application coverage
-- Observed 1614 / official 1615 (1 known-excluded). Gap retained honestly.
-- Active 1452 · Deactivated 152 · Withdrawn 10.
-- Selected current strings (forecast units): 1126 (including brand-designated).
-- Brand-closed (scenarios withheld): 321.
-- Historical context rows (deactivated originals + withdrawn): 162.
+## Domain panel coverage
+ActiveDNS snapshot **2026-11-07**, demand panel:
 
-## Model results
-| Model | Status | Notes |
+`.net`, `.org`, `.info`, `.biz`, `.app`, `.dev`, **`.com`** (76,447,469 declared domains; SHA `97e43c6e…f6bfd5`).
+
+Measured fixture: `src/lib/fixtures/forecast-real-data-02/measured-demand-panel-com.json` (pin-verified).
+
+## Historical cohort
+- Seed: 40 open/generic 2012-round labels resolved from ICANN registry-reports index
+- Included: **39** with first-MRR-period + 48 months (±3)
+- Skipped: **1** (`.news` — index page is not a registry-report transactions page)
+- Y≈4 band (p25/p50/p75): **88,016 / 233,305 / 613,988**
+- Artifact: `src/lib/fixtures/forecast-real-data-02/historic-y4-cohort-v1.json`
+
+Example checked against source CSV: `.xyz` 2018-02 Totals `total-domains` = **2,221,567**.
+
+## Working model counts (SCD universe)
+| Model | Status | Strings with scenarios |
 | --- | --- | --- |
-| **Modern** | Experimental / available | ActiveDNS measured matches × experimental 0.8 / 1.9 / 3.2 factors for word-like labels |
-| **Historic** | Unavailable | Governing MRR publication has ≤24 months of recent periods (2024-07..2026-06) — not adequate post-delegation depth for reproducible ~year-four benchmarks. Exact-label existing registry bases shown as context only (not Y+4). |
-| **Blend** | Unavailable | Requires both Modern and Historic scenario bands; not invented when Historic is missing |
+| Modern | available | 792 (calibrated factors ≈ 1.762 / 4.174 / 9.041) |
+| Historic | available | 805 (cohort benchmark; brands excluded) |
+| Blend | available | 792 (0.5/0.5 Modern+Historic) |
 
-## Production boundary
-- Does **not** overwrite `.data/registration-forecast/publication/experimental-registration-forecast-release-v1.json`.
-- Does **not** change `RIH_FORECAST_PUBLICATION_ENABLED` gate behavior.
-- Real-data projection loads under local preview (`RIH_FORECAST_LOCAL_PREVIEW=1`); disable with `RIH_FORECAST_REAL_DATA=0` to force the SHA-pinned unpublished candidate.
+Legacy 0.8/1.9/3.2 factors are **not** applied to the `.com`-inclusive panel.
 
-## Screenshots
-- `overview-desktop.png` — SCD coverage, model tabs, rankings
-- `detail-ace-desktop.png` — Modern scenarios + Historic/Blend unavailable + applicant links
+## Numerical example (`.ace`)
+- Measured (panel incl. `.com`): **178,295**
+- Modern: 314,220 / 744,251 / 1,611,879
+- Historic: 88,016 / 233,305 / 613,988
+- Blend: 201,118 / 488,778 / 1,112,934
 
-## Verification
-1. Current vs deactivated/withdrawn: current universe from `buildForecastUnits` / selected-current; historical context separate.
-2. Representative calc: `.acc` measured 1450 → Low 1160 / Middle 2755 / High 4640 (= round(1450×0.8/1.9/3.2)).
-3. Missing evidence never zero-filled into rankings.
-4. Focused vitest + `npm run build` passed.
+## Integration fixes
+- Aggregate pin SHA verified before accept
+- Unmeasured SCD strings retained as `demand_unavailable` (not dropped / not zero-filled)
+- Real-data preview failure does **not** silently fall back to the example candidate catalog
+
+## Boundaries
+Production release artifact and publication gate untouched. No merge/deploy.
+
+## Verification (focused)
+- SCD cohort: 1,126 selected current / 1,452 active / 152 deactivated / 10 withdrawn
+- Suffix recount: demand panel incl. `.com`; aggregate pin in `measured-demand-panel-com.pin.json`
+- Historic check: `.xyz` 2018-02 Totals `total-domains` = 2,221,567 vs cohort artifact
+- Missing-data: unmeasured retained as `demand_unavailable`; real-data load fail-closed (no example fallback)
+- Focused vitest (40) + `npm run build` passed
+
+## Screenshot
+`docs/registration-forecast-data-01/overview-desktop.png` (Historic tab; DATA-02)

@@ -22,9 +22,21 @@ export function decodeForecastLabelParam(param: string): string {
   }
 }
 
-/** Overview browse/search surface. */
-export function forecastOverviewHref(): string {
-  return "/forecast";
+/** Overview browse/search surface. Optional model selects Historic/Modern/Blend rankings. */
+export function forecastOverviewHref(options?: {
+  model?: "modern" | "historic" | "blend";
+}): string {
+  const model = options?.model;
+  if (!model || model === "modern") return "/forecast";
+  return `/forecast?model=${model}`;
+}
+
+export function parseForecastModelParam(
+  raw: string | string[] | undefined,
+): "modern" | "historic" | "blend" {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (value === "historic" || value === "blend" || value === "modern") return value;
+  return "modern";
 }
 
 /** Per-extension experimental forecast detail. */

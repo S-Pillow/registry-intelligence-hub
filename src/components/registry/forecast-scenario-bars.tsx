@@ -17,7 +17,7 @@ export function ForecastScenarioBars({
   compact = false,
 }: {
   scenarios: ForecastPublicationScenarioBand | null;
-  measuredDomainCount: number;
+  measuredDomainCount: number | null;
   compact?: boolean;
 }) {
   if (!scenarios) {
@@ -27,9 +27,10 @@ export function ForecastScenarioBars({
         data-testid="forecast-scenario-unavailable"
         role="status"
       >
-        Scenario estimates are unavailable for this string. The measured match count (
-        {formatCount(measuredDomainCount)}) is retained; conversion to four-year scenarios is not
-        recommended.
+        Scenario estimates are unavailable for this string.
+        {measuredDomainCount == null
+          ? " No ActiveDNS measured count is available (not fabricated as zero)."
+          : ` The measured match count (${formatCount(measuredDomainCount)}) is retained; conversion to four-year scenarios is not recommended.`}
       </div>
     );
   }

@@ -269,12 +269,15 @@ export function projectForecastCatalogView(
   };
 }
 
-export function findForecastStringView(
-  catalog: ForecastCatalogView,
-  label: string,
-): ForecastStringView | null {
+export function findForecastStringView<
+  TCatalog extends { strings: ReadonlyArray<{ stringLabel: string }> },
+>(catalog: TCatalog, label: string): TCatalog["strings"][number] | null {
   const normalized = label.trim().toLowerCase().replace(/^\.+/, "");
-  return catalog.strings.find((s) => s.stringLabel === normalized) ?? null;
+  return (
+    (catalog.strings.find((s) => s.stringLabel === normalized) as
+      | TCatalog["strings"][number]
+      | undefined) ?? null
+  );
 }
 
 /** Stable JSON stringify for reproducible hashing. */

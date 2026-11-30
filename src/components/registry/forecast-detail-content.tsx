@@ -14,11 +14,14 @@ import {
 } from "@/lib/forecast-real-data";
 import { forecastOverviewHref } from "@/lib/forecast-routes";
 
-function formatCount(value: number): string {
+function formatCount(value: number | null | undefined): string {
+  if (value == null) return "—";
   return value.toLocaleString("en-US");
 }
 
-function isRealDataRow(row: ForecastStringView): row is ForecastRealDataStringView {
+function isRealDataRow(
+  row: ForecastStringView | ForecastRealDataStringView,
+): row is ForecastRealDataStringView {
   return "models" in row && "applicationIds" in row;
 }
 
@@ -91,12 +94,18 @@ export function ForecastDetailContent({
               Forecast availability
             </p>
             <p className="mt-1 text-lg font-bold text-slate-950">
-              {row.status === "estimated" ? "Scenarios available" : "Scenarios not recommended"}
+              {row.status === "estimated"
+                ? "Scenarios available"
+                : row.status === "demand_unavailable"
+                  ? "Demand unavailable"
+                  : "Scenarios not recommended"}
             </p>
             <p className="mt-1 text-xs text-slate-600">
               {row.status === "estimated"
-                ? "Low / Middle / High apply fixed experimental factors to the measured count."
-                : "Measured matches are shown; numeric scenarios are intentionally withheld."}
+                ? "Low / Middle / High apply the active model factors to measured demand (or the Historic cohort band)."
+                : row.status === "demand_unavailable"
+                  ? "No ActiveDNS measured count is available for this string; values are not fabricated as zero."
+                  : "Measured matches may be shown; numeric Modern scenarios are intentionally withheld."}
             </p>
           </div>
         </section>
