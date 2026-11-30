@@ -7,11 +7,18 @@ import {
   summarizeCohortDomains,
   type HistoricCohortDocument,
 } from "@/lib/forecast-historic-cohort";
+import { launchAnchorByLabel } from "@/lib/forecast-historic-launch-anchors";
 
 describe("forecast-historic-cohort", () => {
   it("adds 48 months for year-four target periods", () => {
     expect(addMonthsToPeriod("2014-06", 48)).toBe("2018-06");
     expect(addMonthsToPeriod("2015-12", 48)).toBe("2019-12");
+  });
+
+  it("anchors .app to GA 2018-05 rather than first MRR 2015-07", () => {
+    const app = launchAnchorByLabel("app");
+    expect(app?.generalAvailabilityPeriod).toBe("2018-05");
+    expect(addMonthsToPeriod(app!.generalAvailabilityPeriod, 48)).toBe("2022-05");
   });
 
   it("selects nearest period within tolerance", () => {
@@ -29,8 +36,8 @@ describe("forecast-historic-cohort", () => {
 
   it("requires a minimum cohort size for a benchmark band", () => {
     const tiny: HistoricCohortDocument = {
-      schemaVersion: 1,
-      kind: "forecast-historic-y4-cohort-v1",
+      schemaVersion: 2,
+      kind: "forecast-historic-y4-cohort-v2",
       generatedAt: "2026-11-30T00:00:00Z",
       mrrIndexUrl: "https://www.icann.org/resources/pages/registry-reports",
       selectionCriteria: [],
@@ -43,14 +50,19 @@ describe("forecast-historic-cohort", () => {
         {
           tldAsciiLabel: "a",
           resourcePageUrl: "x",
+          operationalStartPeriod: "2014-01",
+          operationalStartDate: "2014-01-15",
+          operationalStartSourceUrl: "https://example.test/ga",
+          operationalStartSourceLabel: "test",
           firstReportingPeriod: "2014-01",
+          firstMrrMonthsBeforeGa: 0,
           targetYearFourPeriod: "2018-01",
           selectedReportingPeriod: "2018-01",
           periodOffsetMonths: 0,
           totalDomains: 100,
           sourceUrl: "u",
           rawSha256: "a".repeat(64),
-          method: "first_mrr_period_plus_48_months",
+          method: "general_availability_plus_48_months",
         },
       ],
       skipped: [],

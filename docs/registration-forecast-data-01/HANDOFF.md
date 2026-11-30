@@ -1,4 +1,4 @@
-# RIH-FCAST-DATA-02 — Extend Real Registration Evidence
+# RIH-FCAST-DATA-02 — Extend Real Registration Evidence (+ model correction)
 
 Continues DATA-01 on `feature/rih-fcast-data-01`.
 
@@ -9,29 +9,36 @@ ActiveDNS snapshot **2026-11-07**, demand panel:
 
 Measured fixture: `src/lib/fixtures/forecast-real-data-02/measured-demand-panel-com.json` (pin-verified).
 
-## Historical cohort
-- Seed: 40 open/generic 2012-round labels resolved from ICANN registry-reports index
-- Included: **39** with first-MRR-period + 48 months (±3)
-- Skipped: **1** (`.news` — index page is not a registry-report transactions page)
-- Y≈4 band (p25/p50/p75): **88,016 / 233,305 / 613,988**
-- Artifact: `src/lib/fixtures/forecast-real-data-02/historic-y4-cohort-v1.json`
+## Historical cohort (GA-anchored v2)
+- Seed: 40 open/generic 2012-round labels with curated **general-availability** anchors (not first MRR)
+- Included: **39** at documented GA + 48 months (±3)
+- Skipped: **1** (`.news` — no transactions CSV periods on ICANN registry-reports page)
+- Y≈4 band (p25/p50/p75): **79,891 / 189,289 / 623,088**
+- Artifact: `src/lib/fixtures/forecast-real-data-02/historic-y4-cohort-v2.json`
+- Anchors: `src/lib/forecast-historic-launch-anchors.ts`
 
-Example checked against source CSV: `.xyz` 2018-02 Totals `total-domains` = **2,221,567**.
+Counterexamples corrected (first MRR ≠ launch):
+- `.app`: first MRR `2015-07` → GA `2018-05-08` → Y4 `2022-05` Totals **1,296,202** (was wrongly 472,872 @ 2019-07)
+- `.icu`: first MRR `2015-05` → GA `2018-05-29` → Y4 `2022-05` Totals **1,120,953**
+
+Also rechecked: `.xyz` GA `2014-06` → `2018-06` Totals **2,056,860**; `.club` GA `2014-05` → `2018-05` Totals **1,257,523**.
+
+Stale v1 first-MRR+48 fixture removed — not loaded.
 
 ## Working model counts (SCD universe)
 | Model | Status | Strings with scenarios |
 | --- | --- | --- |
-| Modern | available | 792 (calibrated factors ≈ 1.762 / 4.174 / 9.041) |
-| Historic | available | 805 (cohort benchmark; brands excluded) |
-| Blend | available | 792 (0.5/0.5 Modern+Historic) |
+| Modern | **experimental** | 792 (exploratory heuristic ≈ 1.347 / 3.641 / 9.057) |
+| Historic | available | 805 (shared cohort **reference benchmark**; brands excluded) |
+| Blend | **experimental** | 792 (0.5/0.5; does not outrank weaker input) |
 
-Legacy 0.8/1.9/3.2 factors are **not** applied to the `.com`-inclusive panel.
+Modern cross-era (GA+48 MRR ÷ Nov 2026 ActiveDNS demand) ratios are an **exploratory heuristic**, not validated prospective factors. Legacy 0.8/1.9/3.2 factors are **not** applied to the `.com`-inclusive panel.
 
 ## Numerical example (`.ace`)
 - Measured (panel incl. `.com`): **178,295**
-- Modern: 314,220 / 744,251 / 1,611,879
-- Historic: 88,016 / 233,305 / 613,988
-- Blend: 201,118 / 488,778 / 1,112,934
+- Modern (exploratory): 240,225 / 649,196 / 1,614,872
+- Historic (shared benchmark): 79,891 / 189,289 / 623,088
+- Blend (exploratory): 160,058 / 419,243 / 1,118,980
 
 ## Integration fixes
 - Aggregate pin SHA verified before accept
@@ -42,11 +49,9 @@ Legacy 0.8/1.9/3.2 factors are **not** applied to the `.com`-inclusive panel.
 Production release artifact and publication gate untouched. No merge/deploy.
 
 ## Verification (focused)
-- SCD cohort: 1,126 selected current / 1,452 active / 152 deactivated / 10 withdrawn
-- Suffix recount: demand panel incl. `.com`; aggregate pin in `measured-demand-panel-com.pin.json`
-- Historic check: `.xyz` 2018-02 Totals `total-domains` = 2,221,567 vs cohort artifact
-- Missing-data: unmeasured retained as `demand_unavailable`; real-data load fail-closed (no example fallback)
-- Focused vitest (40) + `npm run build` passed
+- Launch-anchor correction: `.app` / `.icu` GA+4 CSV Totals match fixture
+- GA-anchored recount for `.xyz` / `.club`
+- Focused model vitest + `npm run build`
 
 ## Screenshot
-`docs/registration-forecast-data-01/overview-desktop.png` (Historic tab; DATA-02)
+`docs/registration-forecast-data-01/overview-desktop.png` (prior DATA-02 overview; layout unchanged)

@@ -101,10 +101,15 @@ describe("forecast-real-data (RIH-FCAST-DATA-02)", () => {
     expect(row).toBeTruthy();
     expect(row!.measuredDomainCount).toBe(62);
     expect(row!.models.modern.scenarios).toEqual({ low: 31, middle: 62, high: 93 });
+    expect(row!.models.modern.availability).toBe("experimental");
     expect(row!.models.historic.scenarios).toEqual({ low: 1000, middle: 2000, high: 3000 });
     expect(row!.models.blend.scenarios).toEqual({ low: 516, middle: 1031, high: 1547 });
+    expect(row!.models.blend.availability).toBe("experimental");
+    expect(catalog.modelAvailability.modern).toBe("experimental");
     expect(catalog.modelAvailability.historic).toBe("available");
-    expect(catalog.modelAvailability.blend).toBe("available");
+    expect(catalog.modelAvailability.blend).toBe("experimental");
+    expect(row!.models.historic.rationale).toMatch(/cohort reference benchmark/i);
+    expect(row!.models.blend.rationale).toMatch(/does not increase validity/i);
   });
 
   it("retains unmeasured SCD strings as demand_unavailable instead of dropping them", () => {

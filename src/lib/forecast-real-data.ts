@@ -172,6 +172,8 @@ export type ModernCalibration = {
   factors: { conservative: number; expected: number; optimistic: number } | null;
   sampleSize: number;
   note: string;
+  /** Cross-era demand÷MRR ratios are not validated prospective factors. */
+  classification?: "exploratory_heuristic";
 };
 
 function normalizeLabel(label: string): string {
@@ -395,10 +397,11 @@ function buildModelsForUnit(args: {
     scenarios = modernBand.scenarios;
     modern = {
       kind: "modern",
-      availability: modernBand.scenarios ? "available" : "experimental",
+      // Usable numbers retained, but classified experimental: cross-era ratios ≠ validated predictors.
+      availability: "experimental",
       scenarios: modernBand.scenarios,
       rationale: modernBand.scenarios
-        ? `ActiveDNS panel suffix matches × recalibrated factors ${modernCalibration!.factors!.conservative.toFixed(3)} / ${modernCalibration!.factors!.expected.toFixed(3)} / ${modernCalibration!.factors!.optimistic.toFixed(3)} (Low / Middle / High). ${modernBand.factorNote}`
+        ? `Exploratory heuristic: ActiveDNS panel suffix matches × ${modernCalibration!.factors!.conservative.toFixed(3)} / ${modernCalibration!.factors!.expected.toFixed(3)} / ${modernCalibration!.factors!.optimistic.toFixed(3)} (Low / Middle / High). ${modernBand.factorNote}`
         : modernBand.factorNote,
       sourceDates: [activednsSnapshotDate],
       coverageNote: panelNote,
@@ -424,7 +427,7 @@ function buildModelsForUnit(args: {
       kind: "historic",
       availability: "available",
       scenarios: { ...historic.cohortBenchmark },
-      rationale: `Historic benchmark from ${historic.cohortSize} open/generic 2012-round registries near year four (${historic.cohortMethod}). This is a comparable-operating-registry band for 2026 proposals — not a claim that .${unit.stringLabel} already has historical registrations.`,
+      rationale: `Cohort reference benchmark (same Low/Middle/High for every non-brand string): ${historic.cohortSize} open/generic 2012-round registries at documented GA + ~4 years (${historic.cohortMethod}). Not an individually calibrated forecast for .${unit.stringLabel}, and not a claim that this proposed string already has historical registrations.`,
       sourceDates: [historic.sourceReportingPeriod, historic.asOfDate],
       coverageNote: existingRegistryBase
         ? `Separate existing-registry context: ${existingRegistryBase.totalDomains.toLocaleString("en-US")} domains for .${existingRegistryBase.tldAsciiLabel} as of ${existingRegistryBase.reportingPeriod}.`
@@ -456,9 +459,10 @@ function buildModelsForUnit(args: {
   if (modern.scenarios && historicModel.scenarios) {
     blend = {
       kind: "blend",
-      availability: "available",
+      // Blend cannot claim more validity than its weaker input (exploratory Modern heuristic).
+      availability: "experimental",
       scenarios: blendScenarios(modern.scenarios, historicModel.scenarios),
-      rationale: `Equal-weight blend of Modern (demand×calibrated factors) and Historic (2012-round Y≈4 cohort p25/p50/p75). Weights ${FORECAST_BLEND_WEIGHTS.modern}/${FORECAST_BLEND_WEIGHTS.historic} because both inputs share an approximately four-year registration horizon and neither alone dominates measurement basis.`,
+      rationale: `Equal-weight exploratory combination of Modern (demand × cross-era heuristic factors) and Historic (shared GA+4 cohort reference benchmark). Weights ${FORECAST_BLEND_WEIGHTS.modern}/${FORECAST_BLEND_WEIGHTS.historic}. Blend does not increase validity beyond its inputs: Modern is not a validated predictor, and Historic is not string-specific.`,
       sourceDates: [...modern.sourceDates, ...historicModel.sourceDates],
       coverageNote: null,
     };
@@ -468,7 +472,7 @@ function buildModelsForUnit(args: {
       availability: "unavailable",
       scenarios: null,
       rationale:
-        "Blend requires both Modern and Historic scenario bands with documented weights. Missing Modern and/or Historic evidence is not replaced with fabricated numbers.",
+        "Blend requires both Modern and Historic scenario bands with documented weights. Missing Modern and/or Historic evidence is not replaced with fabricated numbers. When shown, Blend does not imply greater validity than its inputs.",
       sourceDates: [],
       coverageNote: null,
     };
@@ -589,20 +593,20 @@ export function buildForecastRealDataCatalog(options: {
 
   strings.sort((a, b) => a.stringLabel.localeCompare(b.stringLabel));
 
-  const modernAvailable = strings.some((s) => s.models.modern.availability === "available");
+  const modernHasScenarios = strings.some((s) => s.models.modern.scenarios != null);
   const historicAvailable = strings.some((s) => s.models.historic.availability === "available");
-  const blendAvailable = strings.some((s) => s.models.blend.availability === "available");
+  const blendHasScenarios = strings.some((s) => s.models.blend.scenarios != null);
 
   const historicNote = historicAvailable
-    ? `Historic Low/Middle/High are p25/p50/p75 of ${options.historic?.cohortSize ?? 0} open/generic 2012-round Y≈4 MRR outcomes (${options.historic?.cohortMethod}). Applied as a comparable-registry benchmark — not string-specific history.`
+    ? `Historic Low/Middle/High are a shared cohort reference benchmark: p25/p50/p75 of ${options.historic?.cohortSize ?? 0} open/generic 2012-round registries at documented general availability + ~4 years (${options.historic?.cohortMethod}). The same band is applied to every non-brand proposed string — not individually calibrated forecasts.`
     : options.historic?.historicLimitation ??
       "Historic fourth-year cohort benchmark unavailable.";
 
-  const modernNote = modernAvailable
-    ? modernCalibration?.note ??
-      "Modern uses ActiveDNS demand × recalibrated conversion factors."
-    : modernCalibration?.note ??
-      "Modern conversion unavailable until factors are recalibrated for the current demand panel.";
+  const modernNote = modernCalibration?.note
+    ? modernCalibration.note
+    : modernHasScenarios
+      ? "Modern uses ActiveDNS demand × an exploratory conversion heuristic (not a validated predictor)."
+      : "Modern conversion unavailable for the current demand panel; legacy 0.8/1.9/3.2 factors are not applied.";
 
   const conversionFactors = modernCalibration?.factors
     ? { ...modernCalibration.factors }
@@ -628,15 +632,15 @@ export function buildForecastRealDataCatalog(options: {
     sourcePreviewSha256: options.measuredDemandSourceId,
     sourceAggregateSha256: options.measuredDemandSourceId,
     disclaimer:
-      "These figures are experimental estimates, not facts. Current strings come from ICANN String Confirmation Day. Measured matches count existing domains whose second-level names equal or literally end with the proposed string (ActiveDNS demand panel including .com when present). Historic values are 2012-round cohort benchmarks near year four — not claims that a 2026 proposed string already has registrations. Blend is shown only when Modern and Historic bands both exist.",
+      "These figures are experimental estimates, not facts. Current strings come from ICANN String Confirmation Day. Measured matches count existing domains whose second-level names equal or literally end with the proposed string (ActiveDNS demand panel including .com when present). Historic values are a shared GA+4 cohort reference benchmark — not per-string history and not individually calibrated forecasts. Modern and Blend are exploratory heuristics; Blend does not imply greater validity than its inputs.",
     methodologySummary:
-      "Universe: SCD selected/current strings (withdrawn excluded; deactivated originals kept as historical context; unmeasured strings retained as unavailable). Modern: ActiveDNS demand-panel suffix matches × empirically recalibrated Low/Middle/High factors from cohort Y≈4 MRR ÷ demand ratios (legacy 0.8/1.9/3.2 not applied to the .com-inclusive panel). Historic: p25/p50/p75 of bounded open/generic 2012-round Y≈4 MRR outcomes. Blend: equal-weight Modern/Historic when both bands exist.",
+      "Universe: SCD selected/current strings (withdrawn excluded; deactivated originals kept as historical context; unmeasured strings retained as unavailable). Modern (exploratory): ActiveDNS demand-panel suffix matches × cross-era GA+4 MRR÷demand percentile ratios — not validated prospective factors (legacy 0.8/1.9/3.2 not applied to the .com-inclusive panel). Historic: shared p25/p50/p75 cohort reference benchmark from documented general availability + ~4 years. Blend (exploratory): equal-weight Modern/Historic when both bands exist; does not increase validity beyond inputs.",
     limitations: [
       coverage.coverageNote,
       `ActiveDNS panel TLDs: ${options.referencePanelTlds.map((t) => `.${t}`).join(", ")}.`,
       modernNote,
       historicNote,
-      "Blend is unavailable when either Modern or Historic is unavailable — weights are not applied to fabricate a combined estimate.",
+      "Blend is unavailable when either Modern or Historic is unavailable — weights are not applied to fabricate a combined estimate. When shown, Blend remains exploratory and does not outrank its weaker input.",
       "Brand-designated strings retain measured matches but withhold registration scenarios.",
       ...(missingMeasured > 0
         ? [
@@ -648,15 +652,15 @@ export function buildForecastRealDataCatalog(options: {
     labelSet: strings.map((s) => s.stringLabel),
     applicationCoverage: coverage,
     modelAvailability: {
-      modern: modernAvailable ? "available" : "experimental",
+      modern: modernHasScenarios ? "experimental" : "unavailable",
       historic: historicAvailable ? "available" : "unavailable",
-      blend: blendAvailable ? "available" : "unavailable",
+      blend: blendHasScenarios ? "experimental" : "unavailable",
     },
     modelNotes: {
       modern: modernNote,
       historic: historicNote,
       blend:
-        "Equal-weight combination of Modern and Historic when both scenario bands exist for the string.",
+        "Equal-weight exploratory combination of Modern and Historic when both bands exist. Does not imply greater validity than an exploratory Modern heuristic plus a shared cohort benchmark.",
     },
     historicalContext,
     measuredDemandSourceId: options.measuredDemandSourceId,

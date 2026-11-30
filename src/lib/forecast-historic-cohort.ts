@@ -1,8 +1,9 @@
 /**
  * RIH-FCAST-DATA-02 — Bounded 2012-round Historic Y≈4 MRR cohort.
  *
- * Historic forecasts for 2026 proposed strings are **cohort benchmarks**, not
- * claims that a proposed string already has registry history.
+ * Year-four observations are anchored to documented general availability (public
+ * launch), not first MRR reporting month. Historic forecasts for 2026 proposed
+ * strings are **cohort reference benchmarks**, not per-string history.
  */
 
 import { createHash } from "node:crypto";
@@ -16,11 +17,20 @@ import {
 import { normalizeTransactions } from "@/market-baseline-mrr/normalize";
 import { assertReportingPeriod } from "@/market-baseline-mrr/period";
 import { MRR_INDEX_URL, type ReportingPeriod } from "@/market-baseline-mrr/types";
+import {
+  FORECAST_HISTORIC_LAUNCH_ANCHORS,
+  launchAnchorByLabel,
+  type ForecastHistoricLaunchAnchor,
+} from "@/lib/forecast-historic-launch-anchors";
 
-export const FORECAST_HISTORIC_COHORT_SCHEMA_VERSION = 1 as const;
-export const FORECAST_HISTORIC_COHORT_KIND = "forecast-historic-y4-cohort-v1" as const;
+export const FORECAST_HISTORIC_COHORT_SCHEMA_VERSION = 2 as const;
+export const FORECAST_HISTORIC_COHORT_KIND = "forecast-historic-y4-cohort-v2" as const;
 
 export const FORECAST_HISTORIC_COHORT_RELATIVE_PATH =
+  "src/lib/fixtures/forecast-real-data-02/historic-y4-cohort-v2.json";
+
+/** @deprecated Retained only so stale v1 paths fail closed rather than load silently. */
+export const FORECAST_HISTORIC_COHORT_V1_RELATIVE_PATH =
   "src/lib/fixtures/forecast-real-data-02/historic-y4-cohort-v1.json";
 
 /**
@@ -28,52 +38,14 @@ export const FORECAST_HISTORIC_COHORT_RELATIVE_PATH =
  * Resource page URLs are resolved from the live ICANN registry-reports index
  * at acquisition time (dates in ICANN slugs vary).
  */
-export const FORECAST_HISTORIC_COHORT_LABELS = [
-  "xyz",
-  "club",
-  "online",
-  "site",
-  "store",
-  "tech",
-  "space",
-  "website",
-  "fun",
-  "top",
-  "win",
-  "wang",
-  "link",
-  "click",
-  "loan",
-  "party",
-  "science",
-  "date",
-  "download",
-  "review",
-  "global",
-  "email",
-  "cloud",
-  "blog",
-  "shop",
-  "app",
-  "art",
-  "design",
-  "news",
-  "live",
-  "vip",
-  "work",
-  "world",
-  "today",
-  "digital",
-  "company",
-  "network",
-  "group",
-  "ltd",
-  "icu",
-] as const;
+export const FORECAST_HISTORIC_COHORT_LABELS = FORECAST_HISTORIC_LAUNCH_ANCHORS.map(
+  (a) => a.tldAsciiLabel,
+);
 
 export type ForecastHistoricCohortSeed = {
   tldAsciiLabel: string;
   resourcePageUrl: string;
+  launchAnchor: ForecastHistoricLaunchAnchor;
 };
 
 const UA = "RIH-Forecast-DATA-02/1.0 (+https://forgeforward.app; registry-intelligence-hub)";
@@ -83,14 +55,21 @@ const PERIOD_TOLERANCE_MONTHS = 3;
 export type HistoricCohortMember = {
   tldAsciiLabel: string;
   resourcePageUrl: string;
+  /** Documented general-availability month used as operational-start anchor. */
+  operationalStartPeriod: ReportingPeriod;
+  operationalStartDate: string;
+  operationalStartSourceUrl: string;
+  operationalStartSourceLabel: string;
+  /** First discovered MRR transactions period (audit only; not the age anchor). */
   firstReportingPeriod: ReportingPeriod;
+  firstMrrMonthsBeforeGa: number;
   targetYearFourPeriod: ReportingPeriod;
   selectedReportingPeriod: ReportingPeriod;
   periodOffsetMonths: number;
   totalDomains: number;
   sourceUrl: string;
   rawSha256: string;
-  method: "first_mrr_period_plus_48_months";
+  method: "general_availability_plus_48_months";
 };
 
 export type HistoricCohortDocument = {
@@ -211,7 +190,7 @@ export function historicBenchmarkFromCohort(
     middle: doc.summary.middle,
     high: doc.summary.high,
     cohortSize: doc.included.length,
-    method: `p25/p50/p75 of ${doc.included.length} open/generic 2012-round TLDs at first-MRR-period + ${doc.yearFourMonths} months (±${doc.periodToleranceMonths})`,
+    method: `p25/p50/p75 of ${doc.included.length} open/generic 2012-round TLDs at documented general availability + ${doc.yearFourMonths} months (±${doc.periodToleranceMonths}); cohort reference benchmark, not per-string history`,
   };
 }
 
@@ -251,6 +230,16 @@ export async function resolveHistoricCohortSeed(options?: {
   const seed: ForecastHistoricCohortSeed[] = [];
   const skipped: HistoricCohortDocument["skipped"] = [];
   for (const tldAsciiLabel of labels) {
+    const launchAnchor = launchAnchorByLabel(tldAsciiLabel);
+    if (!launchAnchor) {
+      skipped.push({
+        tldAsciiLabel,
+        resourcePageUrl: MRR_INDEX_URL,
+        reason:
+          "No defensible general-availability launch anchor curated — first MRR is not used as a substitute",
+      });
+      continue;
+    }
     const resourcePageUrl = byLabel.get(tldAsciiLabel);
     if (!resourcePageUrl) {
       skipped.push({
@@ -260,7 +249,7 @@ export async function resolveHistoricCohortSeed(options?: {
       });
       continue;
     }
-    seed.push({ tldAsciiLabel, resourcePageUrl });
+    seed.push({ tldAsciiLabel, resourcePageUrl, launchAnchor });
   }
   return { seed, skipped };
 }
@@ -302,13 +291,18 @@ export async function acquireHistoricYearFourCohort(options?: {
       continue;
     }
     const firstReportingPeriod = periods[0]!;
-    const targetYearFourPeriod = addMonthsToPeriod(firstReportingPeriod, YEAR_FOUR_MONTHS);
+    const operationalStartPeriod = assertReportingPeriod(
+      entry.launchAnchor.generalAvailabilityPeriod,
+    );
+    const firstMrrMonthsBeforeGa =
+      periodToIndex(operationalStartPeriod) - periodToIndex(firstReportingPeriod);
+    const targetYearFourPeriod = addMonthsToPeriod(operationalStartPeriod, YEAR_FOUR_MONTHS);
     const nearest = selectNearestPeriod(periods, targetYearFourPeriod, PERIOD_TOLERANCE_MONTHS);
     if (!nearest) {
       skipped.push({
         tldAsciiLabel: entry.tldAsciiLabel,
         resourcePageUrl: entry.resourcePageUrl,
-        reason: `No MRR period within ±${PERIOD_TOLERANCE_MONTHS} months of target ${targetYearFourPeriod} (first=${firstReportingPeriod})`,
+        reason: `No MRR period within ±${PERIOD_TOLERANCE_MONTHS} months of GA+${YEAR_FOUR_MONTHS} target ${targetYearFourPeriod} (GA=${operationalStartPeriod}, firstMrr=${firstReportingPeriod})`,
       });
       continue;
     }
@@ -350,14 +344,19 @@ export async function acquireHistoricYearFourCohort(options?: {
     included.push({
       tldAsciiLabel: entry.tldAsciiLabel,
       resourcePageUrl: entry.resourcePageUrl,
+      operationalStartPeriod,
+      operationalStartDate: entry.launchAnchor.generalAvailabilityDate,
+      operationalStartSourceUrl: entry.launchAnchor.sourceUrl,
+      operationalStartSourceLabel: entry.launchAnchor.sourceLabel,
       firstReportingPeriod,
+      firstMrrMonthsBeforeGa,
       targetYearFourPeriod,
       selectedReportingPeriod: nearest.period,
       periodOffsetMonths: nearest.offsetMonths,
       totalDomains: normalized.snapshot.metrics.totalDomains,
       sourceUrl: absoluteIcannUrl(sourceUrl),
       rawSha256: sha256Hex(rawBytes),
-      method: "first_mrr_period_plus_48_months",
+      method: "general_availability_plus_48_months",
     });
   }
 
@@ -372,19 +371,22 @@ export async function acquireHistoricYearFourCohort(options?: {
     mrrIndexUrl: MRR_INDEX_URL,
     selectionCriteria: [
       "Open/generic 2012-round gTLDs with durable ICANN Monthly Registry Report pages",
-      `Year-four observation = first discovered transactions period + ${YEAR_FOUR_MONTHS} months`,
+      "Operational start = curated general-availability month (not first MRR reporting period)",
+      `Year-four observation = GA month + ${YEAR_FOUR_MONTHS} months`,
       `Accept nearest available period within ±${PERIOD_TOLERANCE_MONTHS} months of the target`,
       "Bounded seed list only — not a full-market MRR archive acquisition",
     ],
     exclusions: [
       "Closed-brand / single-registrant marks are not seeded",
       "Primarily geographic labels are avoided in the seed list",
-      "Members without a usable Y≈4 transactions CSV are skipped (not zero-filled)",
+      "Members without a cited general-availability launch anchor are skipped (first MRR is not substituted)",
+      "Members without a usable GA+48 transactions CSV are skipped (not zero-filled)",
     ],
     uncertaintyNotes: [
-      "First MRR period is a reproducible proxy for operational start; it is not identical to IANA delegation day",
+      "First MRR period can precede public launch by years (e.g. .app first MRR 2015-07 vs GA 2018-05); it is retained for audit only",
+      "GA dates are curated from registry/contemporaneous public sources; EAP vs retail-GA conventions can differ by days within a month",
       "Open gTLD outcomes vary widely; p25/p50/p75 express cohort dispersion, not confidence intervals for a specific 2026 string",
-      "Historic values are benchmarks for 2026 proposals — they do not assert that a proposed string already has registrations",
+      "Historic values are cohort reference benchmarks for 2026 proposals — they do not assert that a proposed string already has registrations",
     ],
     yearFourMonths: YEAR_FOUR_MONTHS,
     periodToleranceMonths: PERIOD_TOLERANCE_MONTHS,
@@ -409,13 +411,21 @@ export async function loadHistoricYearFourCohort(
     const raw = await readFile(path.resolve(cwd, FORECAST_HISTORIC_COHORT_RELATIVE_PATH), "utf8");
     const doc = JSON.parse(raw) as HistoricCohortDocument;
     if (doc.kind !== FORECAST_HISTORIC_COHORT_KIND) return null;
+    if (doc.schemaVersion !== FORECAST_HISTORIC_COHORT_SCHEMA_VERSION) return null;
     return doc;
   } catch {
     return null;
   }
 }
 
-/** Empirical Modern conversion ratios from cohort labels' ActiveDNS demand → Y+4 MRR. */
+/**
+ * Exploratory Modern conversion heuristic.
+ *
+ * Dividing historical GA+48 MRR totals by November 2026 ActiveDNS suffix matches
+ * does **not** validate prospective prediction accuracy. Factors are retained as
+ * an explicit exploratory heuristic for the .com-inclusive panel — not as
+ * calibrated forecast coefficients.
+ */
 export function calibrateModernFactorsFromCohort(options: {
   cohort: HistoricCohortDocument;
   measuredByLabel: ReadonlyMap<string, number>;
@@ -425,6 +435,7 @@ export function calibrateModernFactorsFromCohort(options: {
   sampleSize: number;
   ratios: number[];
   note: string;
+  classification: "exploratory_heuristic";
 } {
   const minDemand = options.minDemand ?? 50;
   const ratios: number[] = [];
@@ -439,7 +450,8 @@ export function calibrateModernFactorsFromCohort(options: {
       factors: null,
       sampleSize: ratios.length,
       ratios,
-      note: `Insufficient cohort overlap with ActiveDNS demand (n=${ratios.length}, minDemand=${minDemand}) to recalibrate conversion factors for the expanded panel. Old 0.8/1.9/3.2 factors are not applied to .com-inclusive counts.`,
+      classification: "exploratory_heuristic",
+      note: `Insufficient cohort overlap with ActiveDNS demand (n=${ratios.length}, minDemand=${minDemand}) for even an exploratory Modern heuristic. Legacy 0.8/1.9/3.2 factors are not applied to .com-inclusive counts.`,
     };
   }
   return {
@@ -450,6 +462,7 @@ export function calibrateModernFactorsFromCohort(options: {
     },
     sampleSize: ratios.length,
     ratios,
-    note: `Modern Low/Middle/High factors recalibrated as p25/p50/p75 of (Y≈4 MRR totalDomains ÷ ActiveDNS panel suffix demand) over ${ratios.length} cohort labels with demand ≥ ${minDemand}. Legacy 0.8/1.9/3.2 factors are not used on the .com-inclusive panel.`,
+    classification: "exploratory_heuristic",
+    note: `Modern Low/Middle/High are an exploratory heuristic: p25/p50/p75 of (GA+48 MRR totalDomains ÷ Nov 2026 ActiveDNS panel suffix demand) over ${ratios.length} cohort labels with demand ≥ ${minDemand}. This cross-era ratio does not validate prospective prediction accuracy. Legacy 0.8/1.9/3.2 factors are not used on the .com-inclusive panel.`,
   };
 }
