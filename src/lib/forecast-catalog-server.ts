@@ -34,15 +34,22 @@ import {
   FORECAST_RELEASE_ARTIFACT_EXPECTED_SHA256,
   isForecastReleaseArtifact,
   projectForecastCatalogViewFromRelease,
-  resolveForecastPublicationArtifactPath,
 } from "@/lib/forecast-publication-release";
+import {
+  FORECAST_REAL_DATA_RELEASE_ARTIFACT_EXPECTED_SHA256,
+  FORECAST_REAL_DATA_RELEASE_EXPECTED_AGGREGATE_SHA256,
+  FORECAST_REAL_DATA_RELEASE_EXPECTED_APPLICATIONS_SNAPSHOT,
+  isForecastRealDataReleaseArtifact,
+  projectCatalogFromRealDataRelease,
+  resolveForecastPublicationArtifactPathForSelector,
+} from "@/lib/forecast-real-data-release";
 
 export type LoadForecastCatalogResult =
   | {
       status: "ok";
       catalog: ForecastCatalogView | ForecastRealDataCatalogView;
       candidateSha256: string;
-      mode: "local-preview" | "production-release" | "real-data";
+      mode: "local-preview" | "production-release" | "real-data" | "production-real-data";
     }
   | { status: "disabled" }
   | { status: "error"; reason: string };
@@ -135,7 +142,7 @@ function acceptCandidateBytes(rawCandidate: Buffer): LoadForecastCatalogResult {
   };
 }
 
-function acceptReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResult {
+function acceptV1ReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResult {
   const fileSha = sha256Hex(rawRelease);
   if (fileSha !== FORECAST_RELEASE_ARTIFACT_EXPECTED_SHA256) {
     return { status: "error", reason: "Forecast release artifact SHA-256 mismatch" };
@@ -164,6 +171,45 @@ function acceptReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResult {
     catalog: projectForecastCatalogViewFromRelease(parsed),
     candidateSha256: fileSha,
     mode: "production-release",
+  };
+}
+
+function acceptRealDataReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResult {
+  const fileSha = sha256Hex(rawRelease);
+  if (fileSha !== FORECAST_REAL_DATA_RELEASE_ARTIFACT_EXPECTED_SHA256) {
+    return { status: "error", reason: "Real-data forecast release artifact SHA-256 mismatch" };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawRelease.toString("utf8")) as unknown;
+  } catch {
+    return { status: "error", reason: "Real-data forecast release artifact malformed" };
+  }
+
+  if (!isForecastRealDataReleaseArtifact(parsed)) {
+    return { status: "error", reason: "Real-data forecast release artifact malformed" };
+  }
+  if (
+    parsed.sourceIdentities.activednsAggregateSha256 !==
+      FORECAST_REAL_DATA_RELEASE_EXPECTED_AGGREGATE_SHA256 ||
+    parsed.sourceIdentities.applicationsSnapshotId !==
+      FORECAST_REAL_DATA_RELEASE_EXPECTED_APPLICATIONS_SNAPSHOT
+  ) {
+    return { status: "error", reason: "Real-data forecast release source identity mismatch" };
+  }
+  if (parsed.catalog.measuredDemandSourceId !== FORECAST_REAL_DATA_RELEASE_EXPECTED_AGGREGATE_SHA256) {
+    return {
+      status: "error",
+      reason: "Real-data forecast release catalog aggregate identity mismatch",
+    };
+  }
+
+  return {
+    status: "ok",
+    catalog: projectCatalogFromRealDataRelease(parsed),
+    candidateSha256: fileSha,
+    mode: "production-real-data",
   };
 }
 
@@ -212,7 +258,8 @@ async function loadProductionReleaseCatalog(
   cwd: string,
   env: NodeJS.ProcessEnv,
 ): Promise<LoadForecastCatalogResult> {
-  const artifactPath = resolveForecastPublicationArtifactPath(cwd, env);
+  const { selector, absolutePath: artifactPath } =
+    resolveForecastPublicationArtifactPathForSelector(cwd, env);
   let raw: Buffer;
   try {
     raw = await readFile(artifactPath);
@@ -220,7 +267,10 @@ async function loadProductionReleaseCatalog(
     if (isMissingFileError(err)) {
       return {
         status: "error",
-        reason: "Forecast release artifact missing",
+        reason:
+          selector === "real-data-v1"
+            ? "Real-data forecast release artifact missing"
+            : "Forecast release artifact missing",
       };
     }
     return {
@@ -228,7 +278,10 @@ async function loadProductionReleaseCatalog(
       reason: err instanceof Error ? err.message : String(err),
     };
   }
-  return acceptReleaseBytes(raw);
+  if (selector === "real-data-v1") {
+    return acceptRealDataReleaseBytes(raw);
+  }
+  return acceptV1ReleaseBytes(raw);
 }
 
 /**

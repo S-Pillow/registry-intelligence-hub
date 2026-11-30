@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "kind": "experimental-registration-forecast-real-data-release-manifest",
+  "status": "staged-unpublished",
+  "releaseId": "experimental-registration-forecast-real-data-v1",
+  "sourceCommit": "39f076cb63e9cc7a1341d5561125a32289c62357",
+  "generatedAt": "2026-11-30T13:00:00.000Z",
+  "releaseArtifactSha256": "aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c",
+  "releaseArtifactRelativePath": ".data/registration-forecast/staging/fcast-data-prod/experimental-registration-forecast-real-data-v1.json",
+  "approvedTargetLocation": ".data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json",
+  "publicationSchema": {
+    "schemaVersion": 1,
+    "kind": "experimental-registration-forecast-real-data-release",
+    "releaseId": "experimental-registration-forecast-real-data-v1"
+  },
+  "sourceIdentities": {
+    "applicationsSnapshotId": "snap-aps-2026-applications-string-confirmation-v1",
+    "contentionSnapshotId": "snap-aps-2026-contention-string-confirmation-v1",
+    "activednsAggregateSha256": "70d5b83733de86f8b9253b40f590e84fcefcecae9a72cc8495fc8aa2ce5d35a1",
+    "historicCohortKind": "forecast-historic-y4-cohort-v2",
+    "historicCohortSize": 39
+  },
+  "modelCoverage": {
+    "selectedCurrentStringCount": 1126,
+    "modernScenarioCount": 792,
+    "historicScenarioCount": 805,
+    "blendScenarioCount": 792
+  },
+  "activationPrerequisites": [
+    "Deploy matching source commit that embeds this release SHA pin",
+    "Install real-data artifact at approvedTargetLocation and verify SHA-256",
+    "Keep v1 artifact in place for rollback (do not overwrite/delete)",
+    "Set RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1 deliberately",
+    "Keep RIH_FORECAST_PUBLICATION_ENABLED=1",
+    "Keep RIH_FORECAST_LOCAL_PREVIEW unset/0 and NODE_ENV=production",
+    "Confirm Modern/Blend remain experimental and Historic remains a shared benchmark"
+  ],
+  "rollback": {
+    "previousArtifactRelativePath": ".data/registration-forecast/publication/experimental-registration-forecast-release-v1.json",
+    "procedure": [
+      "Set RIH_FORECAST_PUBLICATION_RELEASE=v1 (or unset) to reselect the v1 loader",
+      "Confirm v1 artifact SHA-256 is still 748a691d4d38fef346e56bcfbc2b084d0f1788b4f7d038b7516b631a3f3cb383",
+      "Restart only registry-intelligence-hub if required by host env reload conventions",
+      "Confirm /forecast returns the prior mid-panel experimental catalog"
+    ]
+  }
+}

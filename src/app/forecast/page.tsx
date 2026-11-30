@@ -45,7 +45,7 @@ export default async function RegistrationForecastPage({
             ? "SCD real-data preview"
             : loaded.mode === "local-preview"
               ? "Local development preview"
-              : undefined
+              : undefined // production-release / production-real-data: no preview banner
         }
       />
     );
