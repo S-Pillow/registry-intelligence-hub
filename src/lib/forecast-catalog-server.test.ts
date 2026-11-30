@@ -20,6 +20,8 @@ import { FORECAST_RELEASE_ARTIFACT_EXPECTED_SHA256 } from "@/lib/forecast-public
 const enabledEnv = {
   NODE_ENV: "development",
   RIH_FORECAST_LOCAL_PREVIEW: "1",
+  // Pin-path tests must not auto-switch to SCD real-data projection.
+  RIH_FORECAST_REAL_DATA: "0",
 } as NodeJS.ProcessEnv;
 
 async function fixtureRootWithPreview(): Promise<string> {
@@ -93,7 +95,11 @@ describe("loadForecastCatalog integrity", () => {
   it("returns disabled when the development gate is off", async () => {
     const result = await loadForecastCatalog({
       cwd: process.cwd(),
-      env: { NODE_ENV: "production", RIH_FORECAST_LOCAL_PREVIEW: "1" } as NodeJS.ProcessEnv,
+      env: {
+        NODE_ENV: "production",
+        RIH_FORECAST_LOCAL_PREVIEW: "1",
+        RIH_FORECAST_REAL_DATA: "0",
+      } as NodeJS.ProcessEnv,
     });
     expect(result).toEqual({ status: "disabled" });
   });
@@ -153,5 +159,24 @@ describe("loadForecastCatalog integrity", () => {
       status: "error",
       reason: "Forecast release artifact SHA-256 mismatch",
     });
+  });
+
+  it("loads SCD real-data catalog in local preview without touching the release artifact", async () => {
+    const result = await loadForecastCatalog({
+      cwd: process.cwd(),
+      env: {
+        NODE_ENV: "development",
+        RIH_FORECAST_LOCAL_PREVIEW: "1",
+        RIH_FORECAST_REAL_DATA: "1",
+      } as NodeJS.ProcessEnv,
+    });
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.mode).toBe("real-data");
+    expect(result.catalog.heading).toBe("Experimental Registration Forecast — 2026");
+    expect("kind" in result.catalog && (result.catalog as { kind?: string }).kind).toBe(
+      "scd-real-data-forecast-v1",
+    );
+    expect(JSON.stringify(result.catalog)).not.toMatch(/\/root\/|\.data\//);
   });
 });

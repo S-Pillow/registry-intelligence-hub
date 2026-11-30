@@ -27,7 +27,11 @@ export default async function RegistrationForecastPage() {
       <ForecastOverviewContent
         catalog={loaded.catalog}
         accessLabel={
-          loaded.mode === "local-preview" ? "Local development preview" : undefined
+          loaded.mode === "real-data"
+            ? "SCD real-data preview"
+            : loaded.mode === "local-preview"
+              ? "Local development preview"
+              : undefined
         }
       />
     );

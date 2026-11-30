@@ -29,6 +29,7 @@ import {
   type ForecastCatalogView,
   type ForecastPublicationCandidate,
 } from "@/lib/forecast-publication-candidate";
+import type { ForecastRealDataCatalogView } from "@/lib/forecast-real-data";
 import {
   FORECAST_RELEASE_ARTIFACT_EXPECTED_SHA256,
   isForecastReleaseArtifact,
@@ -37,7 +38,12 @@ import {
 } from "@/lib/forecast-publication-release";
 
 export type LoadForecastCatalogResult =
-  | { status: "ok"; catalog: ForecastCatalogView; candidateSha256: string; mode: "local-preview" | "production-release" }
+  | {
+      status: "ok";
+      catalog: ForecastCatalogView | ForecastRealDataCatalogView;
+      candidateSha256: string;
+      mode: "local-preview" | "production-release" | "real-data";
+    }
   | { status: "disabled" }
   | { status: "error"; reason: string };
 
@@ -225,6 +231,20 @@ async function loadProductionReleaseCatalog(
   return acceptReleaseBytes(raw);
 }
 
+/**
+ * Real-data SCD forecast (RIH-FCAST-DATA-01).
+ * Default-on for local preview when SCD applications + ActiveDNS aggregate are present.
+ * Never used by the production release path (publication gate unchanged).
+ * Set RIH_FORECAST_REAL_DATA=0 to force the SHA-pinned unpublished candidate.
+ */
+export function isForecastRealDataEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env.RIH_FORECAST_REAL_DATA;
+  if (raw === "0" || raw === "false") return false;
+  if (raw === "1" || raw === "true") return true;
+  // Default: prefer real-data whenever local preview is active.
+  return isForecastLocalPreviewEnabled(env);
+}
+
 export async function loadForecastCatalog(options?: {
   cwd?: string;
   env?: NodeJS.ProcessEnv;
@@ -233,8 +253,22 @@ export async function loadForecastCatalog(options?: {
   const cwd = options?.cwd ?? process.cwd();
 
   // Local development preview takes precedence when both are set, so Builder
-  // workflows keep using the unpublished candidate without requiring a release install.
+  // workflows keep using unpublished / real-data sources without a release install.
+  // Production publication path remains SHA-pinned and is never overwritten here.
   if (isForecastLocalPreviewEnabled(env)) {
+    if (isForecastRealDataEnabled(env)) {
+      const { loadForecastRealDataCatalog } = await import("@/lib/forecast-real-data-server");
+      const real = await loadForecastRealDataCatalog({ cwd });
+      if (real.status === "ok") {
+        return {
+          status: "ok",
+          catalog: real.catalog,
+          candidateSha256: real.catalog.measuredDemandSourceId,
+          mode: "real-data",
+        };
+      }
+      // Fall through to pinned candidate when SCD/ActiveDNS real-data cannot load.
+    }
     return loadLocalPreviewCatalog(cwd);
   }
 
