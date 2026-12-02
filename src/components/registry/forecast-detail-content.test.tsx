@@ -75,5 +75,9 @@ describe("ForecastDetailContent", () => {
     expect(screen.getByTestId("forecast-methodology-disclosure").textContent?.toLowerCase()).not.toMatch(
       /toyroom/,
     );
+    const nav = screen.getByTestId("hub-primary-nav");
+    const forecastNav = [...nav.querySelectorAll("a")].find((a) => a.textContent === "Forecast");
+    expect(forecastNav).toBeTruthy();
+    expect(forecastNav?.getAttribute("href")).toBe("/forecast");
   });
 });

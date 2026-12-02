@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ForecastMethodologyDisclosure } from "@/components/registry/forecast-methodology-disclosure";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import { ForecastScenarioBars } from "@/components/registry/forecast-scenario-bars";
 import { ForecastUnknownValue } from "@/components/registry/forecast-unknown";
 import {
@@ -36,31 +37,14 @@ export function ForecastDetailContent({
 
   return (
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-detail-page">
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            <Link href="/" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Command Center
-            </Link>
-            <Link
-              href={forecastOverviewHref()}
-              className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950"
-            >
-              Forecast (experimental)
-            </Link>
-            <span className="border-b-2 border-[#006a56] px-3 py-3 text-sm font-semibold text-[#006a56]">
-              {row.extension}
-            </span>
-          </nav>
-        </div>
-      </div>
+      <HubStandaloneChrome
+        active="Forecast"
+        breadcrumb={
+          <span className="border-b-2 border-[#006a56] px-2 py-2.5 text-center text-xs font-semibold leading-tight text-[#006a56] sm:px-3 sm:py-3 sm:text-left sm:text-sm">
+            {row.extension}
+          </span>
+        }
+      />
 
       <main className="mx-auto max-w-[960px] px-4 py-6 sm:px-6">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">

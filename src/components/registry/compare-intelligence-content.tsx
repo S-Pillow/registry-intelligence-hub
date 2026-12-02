@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import { useSyncExternalStore } from "react";
 import {
   formatCompareMetricValue,
@@ -20,47 +21,6 @@ import {
   subscribeCompareTray,
 } from "@/lib/compare-tray-subscribe";
 
-function HubChrome() {
-  const items = [
-    { label: "Command Center", href: "/" },
-    { label: "Explore", href: "/explore" },
-    { label: "Competitive Landscape", href: "/competitive-landscape" },
-    { label: "Contention", href: "/contention" },
-    { label: "Changes", href: "/changes" },
-  ] as const;
-  return (
-    <>
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white" data-testid="hub-primary-nav">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            {items.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              href="/data-health"
-              className="px-3 py-3 text-sm font-medium text-slate-500 hover:text-slate-800"
-            >
-              Data &amp; methodology
-            </Link>
-          </nav>
-        </div>
-      </div>
-    </>
-  );
-}
 
 function MetricCell({
   value,
@@ -166,7 +126,7 @@ export function CompareIntelligenceContent({ model }: { model: CompareIntelViewM
 
   return (
     <div className="min-h-screen bg-[#f4f7f6] text-slate-900" data-testid="compare-intelligence-page">
-      <HubChrome />
+      <HubStandaloneChrome />
       <main className="mx-auto max-w-[1480px] px-4 py-8">
         <CompareTrayPanel />
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]" data-testid="compare-grain-label">

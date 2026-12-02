@@ -99,6 +99,14 @@ describe("ForecastOverviewContent", () => {
     );
   });
 
+
+  it("uses Hub primary navigation with Forecast active", () => {
+    render(<ForecastOverviewContent catalog={catalog()} />);
+    const nav = screen.getByTestId("hub-primary-nav");
+    expect(nav).toHaveTextContent("Explore");
+    expect(nav).toHaveTextContent("Forecast");
+    expect(nav.textContent?.toLowerCase()).not.toMatch(/forecast \(experimental\)/);
+  });
   it("keeps local development labeling only when explicitly provided", () => {
     render(
       <ForecastOverviewContent catalog={catalog()} accessLabel="Local development preview" />,

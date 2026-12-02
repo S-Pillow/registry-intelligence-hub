@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import { useRef, useState } from "react";
 import {
   ApplicantIdentityEvidencePanel,
@@ -44,54 +45,8 @@ function Stat({
   );
 }
 
-function HubChrome({ active }: { active?: string }) {
-  const items = [
-    { label: "Command Center", href: "/" },
-    { label: "Explore", href: "/explore" },
-    { label: "Competitive Landscape", href: "/competitive-landscape" },
-    { label: "Contention", href: "/contention" },
-    { label: "Changes", href: "/changes" },
-  ] as const;
-  return (
-    <>
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white" data-testid="hub-primary-nav">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            {items.map((item) => {
-              const isActive = item.label === active;
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`px-3 py-3 text-sm font-semibold ${
-                    isActive
-                      ? "border-b-2 border-[#006a56] text-[#006a56]"
-                      : "text-slate-600 hover:text-slate-950"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <Link
-              href="/data-health"
-              className="px-3 py-3 text-sm font-medium text-slate-500 hover:text-slate-800"
-            >
-              Data &amp; methodology
-            </Link>
-          </nav>
-        </div>
-      </div>
-    </>
-  );
-}
+
+
 
 function PortfolioRowCard({ row }: { row: ApplicantPortfolioRow }) {
   const selectedDiffers = row.selectedCurrentString !== row.originalAppliedForString;
@@ -658,7 +613,7 @@ export function ApplicantProfileContent({
 }) {
   return (
     <div className="min-h-screen bg-[#f4f7f8]">
-      <HubChrome />
+      <HubStandaloneChrome />
       {!lookup.found ? (
         <main className="mx-auto max-w-[1100px] px-4 py-8" data-testid="applicant-profile-not-found">
           <h1 className="text-xl font-bold text-slate-950">Applicant not found</h1>

@@ -1,5 +1,10 @@
 import type { ForecastCatalogView } from "@/lib/forecast-publication-candidate";
 
+/** Display conversion factors at ~3 decimal places (avoid long floats). */
+export function formatForecastConversionFactor(value: number): string {
+  return value.toFixed(3);
+}
+
 export function ForecastMethodologyDisclosure({
   catalog,
   compact = false,
@@ -16,6 +21,12 @@ export function ForecastMethodologyDisclosure({
   >;
   compact?: boolean;
 }) {
+  const panel = catalog.referencePanelTlds.map((t) => `.${t}`).join(", ");
+  const includesCom = catalog.referencePanelTlds.some(
+    (t) => t.replace(/^\.+/, "").toLowerCase() === "com",
+  );
+  const factors = `${formatForecastConversionFactor(catalog.conversionFactors.conservative)} / ${formatForecastConversionFactor(catalog.conversionFactors.expected)} / ${formatForecastConversionFactor(catalog.conversionFactors.optimistic)}`;
+
   return (
     <section
       className={`rounded border border-amber-200 bg-amber-50/70 text-sm text-slate-800 ${
@@ -25,12 +36,11 @@ export function ForecastMethodologyDisclosure({
     >
       <h2 className="text-sm font-bold text-slate-950">How to read these numbers</h2>
       <p>
-        <strong>Measured matches</strong> count existing domains whose second-level names equal or
-        literally end with the proposed extension string.{" "}
-        <strong>Estimated registrations</strong> apply experimental Low / Middle / High factors (
-        {catalog.conversionFactors.conservative} / {catalog.conversionFactors.expected} /{" "}
-        {catalog.conversionFactors.optimistic}) to that count for an approximately four-year horizon.
-        Estimates are not statistically validated market predictions.
+        <strong>Measured ActiveDNS observations</strong> count existing domains whose second-level
+        names equal or literally end with the proposed extension string on the reference panel.{" "}
+        <strong>Modeled registration estimates</strong> apply experimental Low / Middle / High
+        conversion factors ({factors}) to that measured count for an approximately four-year
+        horizon. Estimates are not statistically validated market predictions.
       </p>
       <ul className="list-disc space-y-1 pl-5 text-xs sm:text-sm">
         <li>
@@ -45,9 +55,11 @@ export function ForecastMethodologyDisclosure({
           </a>
         </li>
         <li>Snapshot date: November 7, 2026 ({catalog.snapshotDate})</li>
-        <li>
-          Reference TLDs: {catalog.referencePanelTlds.map((t) => `.${t}`).join(", ")} —{" "}
-          <strong>.com and other TLDs are not represented</strong>
+        <li data-testid="forecast-methodology-reference-panel">
+          Reference panel TLDs: {panel}
+          {includesCom
+            ? " — includes .com alongside the other listed TLDs"
+            : null}
         </li>
         <li>
           Common word endings can produce many literal matches without establishing registration

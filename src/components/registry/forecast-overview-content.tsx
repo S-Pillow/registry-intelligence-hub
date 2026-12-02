@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ForecastAvailability } from "@/components/registry/forecast-link";
 import { ForecastMethodologyDisclosure } from "@/components/registry/forecast-methodology-disclosure";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import { ForecastMiddleComparison } from "@/components/registry/forecast-middle-comparison";
 import {
   FORECAST_LOCAL_PREVIEW_PAGE_SIZE,
@@ -22,6 +23,12 @@ import {
   type ForecastRealDataStringView,
 } from "@/lib/forecast-real-data";
 import { forecastDetailHref, forecastOverviewHref } from "@/lib/forecast-routes";
+
+function forecastModelTabLabel(key: ForecastModelKind): string {
+  if (key === "modern") return "Modern (experimental)";
+  if (key === "blend") return "Blend (experimental)";
+  return "Historic (shared 39-registry benchmark)";
+}
 
 function scenariosForModel(
   row: ForecastRealDataStringView,
@@ -168,25 +175,7 @@ export function ForecastOverviewContent({
 
   return (
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-overview-page">
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            <Link href="/" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Command Center
-            </Link>
-            <span className="border-b-2 border-[#006a56] px-3 py-3 text-sm font-semibold text-[#006a56]">
-              Forecast (experimental)
-            </span>
-          </nav>
-        </div>
-      </div>
+      <HubStandaloneChrome active="Forecast" />
 
       <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
         {accessLabel ? (
@@ -260,19 +249,21 @@ export function ForecastOverviewContent({
           >
             <h2 className="text-sm font-bold text-slate-950">Model comparison</h2>
             <p className="mt-1 text-xs text-slate-600">
-              Rankings below follow the selected model. Unavailable models are not filled with
-              fabricated numbers.
+              Rankings below follow the selected model. Modern and Blend are experimental.
+              Historic is a shared 39-registry historical benchmark. Unavailable models are not
+              filled with fabricated numbers.
             </p>
             <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Forecast model">
               {(["modern", "historic", "blend"] as const).map((key) => {
                 const availability = realCatalog.modelAvailability[key];
                 const active = model === key;
                 const disabled = availability === "unavailable";
-                const className = `rounded border px-3 py-1.5 text-sm font-semibold capitalize ${
+                const className = `rounded border px-3 py-1.5 text-sm font-semibold ${
                   active
                     ? "border-[#006a56] bg-[#006a56] text-white"
                     : "border-slate-300 bg-white text-slate-800"
                 } ${disabled ? "pointer-events-none opacity-40" : ""}`;
+                const label = forecastModelTabLabel(key);
                 if (disabled) {
                   return (
                     <span
@@ -283,9 +274,9 @@ export function ForecastOverviewContent({
                       className={className}
                       data-testid={`forecast-model-tab-${key}`}
                     >
-                      {key}
+                      {label}
                       <span className="ml-1 text-[10px] font-normal uppercase tracking-wide opacity-80">
-                        {availability}
+                        unavailable
                       </span>
                     </span>
                   );
@@ -300,10 +291,7 @@ export function ForecastOverviewContent({
                     data-testid={`forecast-model-tab-${key}`}
                     onClick={() => setPage(1)}
                   >
-                    {key}
-                    <span className="ml-1 text-[10px] font-normal uppercase tracking-wide opacity-80">
-                      {availability}
-                    </span>
+                    {label}
                   </Link>
                 );
               })}

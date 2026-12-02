@@ -174,6 +174,10 @@ import { ActiveSourceFailClosed } from "@/components/registry/active-source-fail
 import { ExploreContentV2 } from "@/components/registry/explore-content-v2";
 import { CommandCenterOrientationV2 } from "@/components/registry/command-center-orientation-v2";
 import { hubPath } from "@/lib/hub-paths";
+import {
+  HUB_DATA_METHODOLOGY_HREF as DATA_METHODOLOGY_HREF,
+  HUB_PRIMARY_NAV_ITEMS as primaryNavItems,
+} from "@/lib/hub-primary-nav";
 import { shouldRenderHistoricalExploreSurface } from "@/lib/explore-dataset-routing";
 import {
   EXPLORE_DEFAULT_PAGE_SIZE,
@@ -210,18 +214,6 @@ import {
 
 type ViewState = "ready" | "loading" | "empty" | "error";
 export type { CompareEntityType };
-
-/** Primary business workflows — Compare/Saved/Briefings/Data Health stay route-addressable. */
-const primaryNavItems = [
-  { label: "Command Center", href: "/" },
-  { label: "Explore", href: "/explore" },
-  { label: "Competitive Landscape", href: "/competitive-landscape" },
-  { label: "Registry Market", href: "/market" },
-  { label: "Contention", href: "/contention" },
-  { label: "Changes", href: "/changes" },
-] as const;
-
-const DATA_METHODOLOGY_HREF = "/data-health";
 
 type HubView =
   | "command"
@@ -2801,6 +2793,13 @@ function CommandCenterV1({
           <div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Registry Intelligence Hub</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{preReveal ? "Historical 2012 evidence is on this page. 2026 application intelligence appears after Reveal Day data is promoted." : "A source-backed command center for application portfolios, contention, and cross-round signals."}</p>
+            <Link
+              href={presentationHref("/forecast", presentation)}
+              data-testid="command-center-forecast-entry"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#006a56] hover:text-[#004c3d] hover:underline"
+            >
+              Open Registration Forecast<ArrowRight className="size-4" />
+            </Link>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="relative block">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import {
   FORECAST_CONVERSION_FACTORS,
   FORECAST_ESTIMATE_DISCLAIMER,
@@ -8,40 +8,7 @@ import {
   summarizeForecastCoverage,
 } from "@/lib/registration-forecast";
 
-function HubChrome() {
-  return (
-    <>
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            <Link href="/" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Command Center
-            </Link>
-            <Link href="/market" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Registry Market
-            </Link>
-            <span className="border-b-2 border-[#006a56] px-3 py-3 text-sm font-semibold text-[#006a56]">
-              Forecast (experimental)
-            </span>
-            <Link
-              href="/data-health"
-              className="px-3 py-3 text-sm font-medium text-slate-500 hover:text-slate-800"
-            >
-              Data &amp; methodology
-            </Link>
-          </nav>
-        </div>
-      </div>
-    </>
-  );
-}
+
 
 function RangeChart({ row }: { row: ForecastRow }) {
   if (!row.range) {
@@ -92,7 +59,7 @@ export function RegistrationForecastContent({
 
   return (
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="registration-forecast-page">
-      <HubChrome />
+      <HubStandaloneChrome active="Forecast" />
       <main className="mx-auto max-w-[1100px] px-4 py-8">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Experimental</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">

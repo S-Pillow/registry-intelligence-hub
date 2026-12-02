@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
 import { useMemo, useState } from "react";
 import {
   FORECAST_LOCAL_PREVIEW_PAGE_SIZE,
@@ -13,34 +13,7 @@ import {
   type ForecastLocalPreviewViewModel,
 } from "@/lib/forecast-local-preview";
 
-function HubChrome() {
-  return (
-    <>
-      <header className="border-b border-white/10 bg-[#101923] text-white">
-        <div className="mx-auto flex h-14 max-w-[1480px] items-center px-4 sm:px-6">
-          <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-        </div>
-      </header>
-      <div className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1480px] px-2 sm:px-6">
-          <nav aria-label="Hub business navigation" className="flex flex-wrap gap-1">
-            <Link href="/" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Command Center
-            </Link>
-            <Link href="/forecast" className="px-3 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950">
-              Forecast (experimental)
-            </Link>
-            <span className="border-b-2 border-[#006a56] px-3 py-3 text-sm font-semibold text-[#006a56]">
-              Local forecast preview
-            </span>
-          </nav>
-        </div>
-      </div>
-    </>
-  );
-}
+
 
 function formatCount(value: number | null): string {
   if (value == null) return "—";
@@ -81,7 +54,7 @@ export function ForecastLocalPreviewContent({ view }: { view: ForecastLocalPrevi
 
   return (
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-local-preview-page">
-      <HubChrome />
+      <HubStandaloneChrome active="Forecast" />
       <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           Local development preview
@@ -117,13 +90,13 @@ export function ForecastLocalPreviewContent({ view }: { view: ForecastLocalPrevi
         >
           <h2 className="text-sm font-bold text-slate-950">How to read these numbers</h2>
           <p>
-            <strong>Measured demand</strong> counts existing domains whose second-level names equal
-            or literally end with a proposed extension string.
+            <strong>Measured ActiveDNS observations</strong> count existing domains whose second-level names equal
+            or literally end with a proposed extension string on the reference panel.
           </p>
           <p>
-            <strong>Estimated registrations</strong> apply experimental factors of{" "}
-            {view.conversionFactors.conservative}, {view.conversionFactors.expected}, and{" "}
-            {view.conversionFactors.optimistic} to that count for an approximately four-year
+            <strong>Modeled registration estimates</strong> apply experimental factors of{" "}
+            {view.conversionFactors.conservative.toFixed(3)}, {view.conversionFactors.expected.toFixed(3)}, and{" "}
+            {view.conversionFactors.optimistic.toFixed(3)} to that measured count for an approximately four-year
             scenario. These are not statistically validated market predictions.
           </p>
           <ul className="list-disc space-y-1 pl-5">
@@ -140,9 +113,11 @@ export function ForecastLocalPreviewContent({ view }: { view: ForecastLocalPrevi
             </li>
             <li>Snapshot date: November 7, 2026 ({view.snapshotDate})</li>
             <li>
-              Reference TLDs:{" "}
-              {view.referencePanelTlds.map((t) => `.${t}`).join(", ")} —{" "}
-              <strong>.com and other TLDs are not represented</strong>
+              Reference panel TLDs:{" "}
+              {view.referencePanelTlds.map((t) => `.${t}`).join(", ")}
+              {view.referencePanelTlds.some((t) => t.replace(/^\.+/, "").toLowerCase() === "com")
+                ? " — includes .com alongside the other listed TLDs"
+                : ""}
             </li>
             <li>Observed DNS domains are not the full registration market</li>
             <li>The application inventory is partially observed</li>

@@ -110,12 +110,13 @@ describe("ForecastLocalPreviewContent", () => {
     expect(summary).toHaveTextContent("1");
 
     const methodology = screen.getByTestId("forecast-local-preview-methodology");
-    expect(methodology).toHaveTextContent(/Measured demand/i);
-    expect(methodology).toHaveTextContent(/Estimated registrations/i);
+    expect(methodology).toHaveTextContent(/Measured ActiveDNS observations/i);
+    expect(methodology).toHaveTextContent(/Modeled registration estimates/i);
     expect(methodology).toHaveTextContent("https://activedns.net/");
     expect(methodology).toHaveTextContent("November 7, 2026");
     expect(methodology).toHaveTextContent(".net");
-    expect(methodology).toHaveTextContent(".com and other TLDs are not represented");
+    expect(methodology.textContent?.toLowerCase()).not.toMatch(/\.com and other tlds are not represented/);
+    expect(methodology).toHaveTextContent("Reference panel TLDs");
     expect(methodology).toHaveTextContent(/Brand, withdrawn, contested/i);
     expect(methodology).toHaveTextContent(/literal/i);
 
