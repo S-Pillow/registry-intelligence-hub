@@ -1,9 +1,40 @@
 # Experimental registration forecast — production release record
 
 **Status:** **ACCEPTED REAL-DATA PRODUCTION RELEASE** (public forecast publication enabled).
-Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01).
+Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01).
 
 This document is the durable release record and operational reference.
+
+## RIH-SCD-SEARCH-01 production deployment (2026-12-07 UTC)
+
+**Status:** **ACCEPTED** — Explore/Search exact TLD discoverability fix deployed; SCD browser payload and Forecast publication identities unchanged.
+
+| Fact | Value |
+| --- | --- |
+| PR | [#14](https://github.com/S-Pillow/registry-intelligence-hub/pull/14) **MERGED** (fast-forward) |
+| `main` at merge | `8aa86100bd0be7b5b2cf4c65858c78aa70a259e9` |
+| Deployed source | `8aa86100bd0be7b5b2cf4c65858c78aa70a259e9` |
+| Prior production source | `3b1906501ccab9c440568d9e64a1ce80df7b0f6e` |
+| New BUILD_ID | `MRxPyX39HY1B1U6Pa5dLY` |
+| Prior BUILD_ID | `l9tiqzNE6eITbRBz02pCk` |
+| Pre-deploy backup | `/root/backups/rih-scd-search-01-pre-20261207T112047Z` |
+| Browser payload SHA-256 | `0c33394b…a31cbd` unchanged |
+| Application graph hash | `1d8ba53c…f80ad` unchanged |
+| Forecast selector / artifact | `real-data-v1` / `aaec35ef…bbb11c` unchanged |
+| Nginx / unrelated PM2 apps | not modified / not restarted |
+
+### Accepted live Explore verification (Builder-observed)
+
+| Search | Records |
+| --- | ---: |
+| `.ion` / `ion` | **5** (4 Active applied-`ion`; 1 Withdrawn `.bit` with deactivated replacement-`ion`) |
+| `.ent` / `ent` | **1** (`XL2625T-T60418`) |
+| `indigenous` | **1** |
+| `indi` | **3** |
+| `XL2625T-T43580` | **1** |
+| `XYZ.COM` | **139** |
+
+Also confirmed: empty Explore order stable; region/IDN filters work; Command Center loads; Forecast still shows **1,126** selected/current strings with Modern/Historic/Blend.
 
 ## RIH-FCAST-UXFIX-01 production deployment (2026-12-07 UTC)
 
@@ -41,9 +72,9 @@ This document is the durable release record and operational reference.
 
 | Fact | Value |
 | --- | --- |
-| Production source (detached) | `3b1906501ccab9c440568d9e64a1ce80df7b0f6e` (RIH-FCAST-UXFIX-01 UI correction; PR #13 FF into `main`) |
+| Production source (detached) | `8aa86100bd0be7b5b2cf4c65858c78aa70a259e9` (RIH-SCD-SEARCH-01 Explore/Search correction; PR #14 FF into `main`) |
 | Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` (unchanged) |
-| Production BUILD_ID | `l9tiqzNE6eITbRBz02pCk` |
+| Production BUILD_ID | `MRxPyX39HY1B1U6Pa5dLY` |
 | Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (**unchanged**) |
 | Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
 | Real-data artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json` |
@@ -90,6 +121,7 @@ Selected current strings: **1,126**.
 
 | Item | Location |
 | --- | --- |
+| SEARCH-01 pre-deploy backup | `/root/backups/rih-scd-search-01-pre-20261207T112047Z` (`.next` + BUILD_ID + PM2 evidence; prior source `3b19065…` / BUILD `l9tiqzNE6eITbRBz02pCk`) |
 | UXFIX-01 pre-deploy backup | `/root/backups/rih-fcast-uxfix-01-pre-20261207T103906Z` (`.next` + BUILD_ID + PM2 evidence; prior source `ad5930c…` / BUILD `_jTAHRH7hWYcPl1xg-q39`) |
 | DATA-PROD pre-deploy backup | `/root/backups/rih-fcast-data-prod-pre-20261130T140107Z` |
 | Prior mid-panel source SHA | `360021d720dd9af0ba2a57d78325714dfcd5d3c5` |
