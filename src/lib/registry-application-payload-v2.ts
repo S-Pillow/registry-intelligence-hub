@@ -275,53 +275,92 @@ export const UNSUPPORTED_EXPLORE_FACETS_V2 = [
   "sector",
 ] as const;
 
-function searchableText(app: BrowserApplicationV2): string[] {
-  return [
-    app.applicationId,
-    app.appliedString.label,
-    app.appliedString.unicodeLabel ?? "",
-    app.applicant,
-    app.country,
-    app.region,
-    app.applicationStatus,
-    app.processingStage,
-    app.applicationType,
-    app.replacementString?.label ?? "",
-  ];
+/**
+ * Normalize free-text Explore/Search queries.
+ * Accepts both `ion` and `.ion` as the same extension lookup.
+ */
+export function normalizeExploreSearchQuery(raw: string): string {
+  let q = raw.trim().toLowerCase();
+  while (q.startsWith(".")) q = q.slice(1);
+  return q;
+}
+
+/**
+ * Rank free-text hits so exact applied/replacement labels outrank broader matches.
+ * Lower is stronger. `null` means no free-text match.
+ *
+ * Free-text intentionally excludes processingStage, applicationStatus, country, region,
+ * and applicationType — those remain available only via dedicated filters.
+ */
+export function exploreSearchMatchRank(
+  app: BrowserApplicationV2,
+  normalizedQuery: string,
+): number | null {
+  if (!normalizedQuery) return 0;
+
+  const applied = (app.appliedString.label ?? "").toLowerCase();
+  const appliedUnicode = (app.appliedString.unicodeLabel ?? "").toLowerCase();
+  const replacement = (app.replacementString?.label ?? "").toLowerCase();
+  const applicationId = app.applicationId.toLowerCase();
+  const applicant = (app.applicant ?? "").toLowerCase();
+
+  if (applied === normalizedQuery || appliedUnicode === normalizedQuery) return 0;
+  if (replacement === normalizedQuery) return 1;
+  if (
+    (applied && applied.startsWith(normalizedQuery))
+    || (appliedUnicode && appliedUnicode.startsWith(normalizedQuery))
+    || (replacement && replacement.startsWith(normalizedQuery))
+  ) {
+    return 2;
+  }
+  if (applicationId === normalizedQuery || applicationId.includes(normalizedQuery)) return 3;
+  if (applicant.includes(normalizedQuery)) return 4;
+  return null;
 }
 
 export function filterBrowserApplicationsV2(
   applications: readonly BrowserApplicationV2[],
   filters: ExploreFilterStateV2,
 ): BrowserApplicationV2[] {
-  const q = filters.q.trim().toLowerCase();
+  const q = normalizeExploreSearchQuery(filters.q);
   const selectedIds = new Set(filters.ids.split(",").filter(Boolean));
-  return applications.filter((app) => {
-    const matchesQuery =
-      !q
-      || searchableText(app).some((value) => value.toLowerCase().includes(q));
-    return (
-      matchesQuery
-      && (!selectedIds.size || selectedIds.has(app.applicationId))
-      && (filters.region === "all" || app.region === filters.region)
-      && (filters.applicationStatus === "all" || app.applicationStatus === filters.applicationStatus)
-      && (filters.applicationType === "all" || app.applicationType === filters.applicationType)
-      && (filters.idn === "all" || (filters.idn === "idn" ? app.designations.idn : !app.designations.idn))
-      && (filters.brand === "all" || (filters.brand === "brand" ? app.designations.brand : !app.designations.brand))
-      && (
-        filters.community === "all"
-        || (filters.community === "community" ? app.designations.community : !app.designations.community)
-      )
-      && (
-        filters.geographic === "all"
-        || (
-          filters.geographic === "geographic"
-            ? app.designations.geoSelfDesignated
-            : !app.designations.geoSelfDesignated
-        )
-      )
-    );
+  const matched: { app: BrowserApplicationV2; rank: number }[] = [];
+
+  for (const app of applications) {
+    const rank = exploreSearchMatchRank(app, q);
+    if (rank == null) continue;
+    if (selectedIds.size && !selectedIds.has(app.applicationId)) continue;
+    if (filters.region !== "all" && app.region !== filters.region) continue;
+    if (filters.applicationStatus !== "all" && app.applicationStatus !== filters.applicationStatus) {
+      continue;
+    }
+    if (filters.applicationType !== "all" && app.applicationType !== filters.applicationType) {
+      continue;
+    }
+    if (filters.idn !== "all") {
+      const wantIdn = filters.idn === "idn";
+      if (app.designations.idn !== wantIdn) continue;
+    }
+    if (filters.brand !== "all") {
+      const wantBrand = filters.brand === "brand";
+      if (app.designations.brand !== wantBrand) continue;
+    }
+    if (filters.community !== "all") {
+      const wantCommunity = filters.community === "community";
+      if (app.designations.community !== wantCommunity) continue;
+    }
+    if (filters.geographic !== "all") {
+      const wantGeographic = filters.geographic === "geographic";
+      if (app.designations.geoSelfDesignated !== wantGeographic) continue;
+    }
+    matched.push({ app, rank });
+  }
+
+  matched.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.app.applicationId.localeCompare(b.app.applicationId);
   });
+  return matched.map((entry) => entry.app);
 }
 
 /**

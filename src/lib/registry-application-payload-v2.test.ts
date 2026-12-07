@@ -36,12 +36,15 @@ import {
   coverageDisclosureForDocumentV2,
   dataHealthMetadataFromBrowserV2,
   DEFAULT_EXPLORE_FILTERS_V2,
+  exploreSearchMatchRank,
   filterBrowserApplicationsV2,
   FORBIDDEN_BROWSER_V2_APPLICATION_KEYS,
   localResultCountV2,
   metricEligibilityProbeForBrowserV2,
+  normalizeExploreSearchQuery,
   UNSUPPORTED_EXPLORE_FACETS_V2,
 } from "@/lib/registry-application-payload-v2";
+import type { BrowserApplicationV2 } from "@/lib/registry-applications-document-v2";
 import { REGISTRY_BROWSER_APPLICATION_PAYLOAD_VERSION_V20 } from "@/lib/registry-applications-document-v2";
 import { REGISTRY_BROWSER_APPLICATION_PAYLOAD_VERSION } from "@/reveal-day-2026/browser-payload-types";
 import { loadPublicationSnapshotFromPath } from "@/reveal-day-2026/dry-run";
@@ -374,6 +377,25 @@ describe("registry-browser-applications/2.0.0 projection", () => {
     expect(() =>
       filterBrowserApplicationsV2(doc.applications, { ...DEFAULT_EXPLORE_FILTERS_V2, region: "NA" }),
     ).not.toThrow();
+
+    // Leading-dot extension query and withdrawn replacement remain discoverable without
+    // treating the replacement as the applied/current string identity.
+    const dotted = filterBrowserApplicationsV2(doc.applications, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: ".alpha",
+    });
+    expect(dotted).toHaveLength(1);
+    expect(dotted[0]?.appliedString.label).toBe("alpha");
+    expect(dotted[0]?.replacementString?.label).toBe("alpha-r");
+    expect(dotted[0]?.replacementString?.applicationStatus).toBe("Withdrawn");
+
+    const replacementOnly = filterBrowserApplicationsV2(doc.applications, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "alpha-r",
+    });
+    expect(replacementOnly).toHaveLength(1);
+    expect(replacementOnly[0]?.applicationId).toBe("SYN1000T-T10001");
+    expect(replacementOnly[0]?.appliedString.label).toBe("alpha");
   });
 
   it("19-21 — metric eligibility: official aggregate vs blocked capabilities", () => {
@@ -568,5 +590,251 @@ describe("inactive real-source 2.x browser projection", () => {
       resolveMetricEligibilityWithActuality("initial-contention-sets", appActuality)
         ?.claimReadiness.round2026,
     ).toBe("NOT_PUBLISHED");
+  });
+});
+
+describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
+  function browserApp( partial: Partial<BrowserApplicationV2> & Pick<BrowserApplicationV2, "applicationId" | "applicant" | "appliedString">): BrowserApplicationV2 {
+    return {
+      country: "US",
+      region: "NA",
+      applicationStatus: "Active",
+      processingStage: "String Evaluation Processing",
+      applicationType: "New gTLD",
+      designations: {
+        brand: false,
+        community: false,
+        geoSelfDesignated: false,
+        geoStringReviewConfirmed: false,
+        idn: false,
+      },
+      labels: {
+        gacEarlyWarning: false,
+        gacAdvice: false,
+        highRiskString: false,
+        objection: false,
+        safeguard: false,
+        inContentionExportLabel: false,
+        clarifyingQuestions: false,
+        changeRequest: false,
+        openCommentPeriod: false,
+        comments: false,
+        rvc: false,
+        applicantSupport: false,
+        variantOnlyExistingTld: false,
+        variantIncluded: false,
+        cocExemption: false,
+        reservedName: false,
+        cpe: false,
+        singularPlural: false,
+      },
+      ...partial,
+    };
+  }
+
+  const scdSearchFixture: BrowserApplicationV2[] = [
+    browserApp({
+      applicationId: "FCL2632T-T47217",
+      applicant: "First Ion Applicant LLC",
+      appliedString: { sourceRowId: "FCL2632T-T47217", label: "ion" },
+      replacementString: {
+        sourceRowId: "FCL2632T-T47217-R",
+        label: "proto",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "LFGL2683T-T86933",
+      applicant: "Link Freedom Group Ltd",
+      appliedString: { sourceRowId: "LFGL2683T-T86933", label: "ion" },
+      replacementString: {
+        sourceRowId: "LFGL2683T-T86933-R",
+        label: "mega",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "XCI2688T-T41810",
+      applicant: "Zen Ion Holdings",
+      appliedString: { sourceRowId: "XCI2688T-T41810", label: "ion" },
+      replacementString: {
+        sourceRowId: "XCI2688T-T41810-R",
+        label: "zen",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "XL2625T-T43580",
+      applicant: "XYZ.COM LLC",
+      appliedString: { sourceRowId: "XL2625T-T43580", label: "ion" },
+      replacementString: {
+        sourceRowId: "XL2625T-T43580-R",
+        label: "bag",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "QGL2682T-T10263",
+      applicant: "Withdrawn Bit Applicant",
+      applicationStatus: "Withdrawn",
+      processingStage: "Pre-Evaluation Processing",
+      appliedString: { sourceRowId: "QGL2682T-T10263", label: "bit" },
+      replacementString: {
+        sourceRowId: "QGL2682T-T10263-R",
+        label: "ion",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "XL2625T-T60418",
+      applicant: "XYZ.COM LLC",
+      appliedString: { sourceRowId: "XL2625T-T60418", label: "ent" },
+      replacementString: {
+        sourceRowId: "XL2625T-T60418-R",
+        label: "counseling",
+        applicationStatus: "Deactivated",
+        processingStage: "Pre-Evaluation Processing",
+        applicationType: "Replacement String",
+      },
+    }),
+    browserApp({
+      applicationId: "1CI2520-T84183",
+      applicant: "17161573 Canada Inc.",
+      region: "NA",
+      designations: {
+        brand: false,
+        community: true,
+        geoSelfDesignated: false,
+        geoStringReviewConfirmed: false,
+        idn: false,
+      },
+      appliedString: { sourceRowId: "1CI2520-T84183", label: "indigenous" },
+    }),
+    browserApp({
+      applicationId: "NOISE2619T-T00001",
+      applicant: "Unrelated Stage Noise Corp",
+      region: "EUR",
+      designations: {
+        brand: false,
+        community: false,
+        geoSelfDesignated: false,
+        geoStringReviewConfirmed: false,
+        idn: true,
+      },
+      appliedString: { sourceRowId: "NOISE2619T-T00001", label: "alsok" },
+      processingStage: "String Evaluation Processing",
+    }),
+  ];
+
+  it("normalizes leading-dot extension queries", () => {
+    expect(normalizeExploreSearchQuery(" .ion ")).toBe("ion");
+    expect(normalizeExploreSearchQuery("ion")).toBe("ion");
+    expect(normalizeExploreSearchQuery("...")).toBe("");
+  });
+
+  it("ranks exact applied labels ahead of replacement and broader matches", () => {
+    const appliedIon = scdSearchFixture.find((app) => app.applicationId === "XL2625T-T43580")!;
+    const replacementIon = scdSearchFixture.find((app) => app.applicationId === "QGL2682T-T10263")!;
+    const noise = scdSearchFixture.find((app) => app.applicationId === "NOISE2619T-T00001")!;
+    expect(exploreSearchMatchRank(appliedIon, "ion")).toBe(0);
+    expect(exploreSearchMatchRank(replacementIon, "ion")).toBe(1);
+    expect(exploreSearchMatchRank(noise, "ion")).toBeNull();
+  });
+
+  it("finds the five .ion / ion records without stage-substring false positives", () => {
+    for (const q of [".ion", "ion"]) {
+      const matches = filterBrowserApplicationsV2(scdSearchFixture, {
+        ...DEFAULT_EXPLORE_FILTERS_V2,
+        q,
+      });
+      expect(matches.map((app) => app.applicationId).sort()).toEqual([
+        "FCL2632T-T47217",
+        "LFGL2683T-T86933",
+        "QGL2682T-T10263",
+        "XCI2688T-T41810",
+        "XL2625T-T43580",
+      ]);
+      expect(matches).toHaveLength(5);
+      expect(matches.some((app) => app.applicationId === "NOISE2619T-T00001")).toBe(false);
+      // Applied-ion rows remain distinct from the withdrawn application's replacement-ion row.
+      const activeApplied = matches.filter((app) => app.appliedString.label === "ion");
+      const withdrawnReplacement = matches.filter(
+        (app) => app.replacementString?.label === "ion" && app.appliedString.label !== "ion",
+      );
+      expect(activeApplied).toHaveLength(4);
+      expect(withdrawnReplacement).toHaveLength(1);
+      expect(withdrawnReplacement[0]?.applicationStatus).toBe("Withdrawn");
+      expect(withdrawnReplacement[0]?.appliedString.label).toBe("bit");
+    }
+  });
+
+  it("finds .ent / ent as XL2625T-T60418 only", () => {
+    for (const q of [".ent", "ent"]) {
+      const matches = filterBrowserApplicationsV2(scdSearchFixture, {
+        ...DEFAULT_EXPLORE_FILTERS_V2,
+        q,
+      });
+      expect(matches).toHaveLength(1);
+      expect(matches[0]?.applicationId).toBe("XL2625T-T60418");
+      expect(matches[0]?.appliedString.label).toBe("ent");
+      expect(matches[0]?.replacementString?.label).toBe("counseling");
+    }
+  });
+
+  it("finds application IDs and indigenous by applied string", () => {
+    const byId = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "XL2625T-T43580",
+    });
+    expect(byId).toHaveLength(1);
+    expect(byId[0]?.appliedString.label).toBe("ion");
+
+    const indigenous = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "indigenous",
+    });
+    expect(indigenous).toHaveLength(1);
+    expect(indigenous[0]?.applicationId).toBe("1CI2520-T84183");
+
+    const prefix = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "indi",
+    });
+    expect(prefix.map((app) => app.applicationId)).toEqual(["1CI2520-T84183"]);
+  });
+
+  it("keeps applicant-name search and dedicated region/IDN filters working", () => {
+    const byApplicant = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "XYZ.COM",
+    });
+    expect(byApplicant.map((app) => app.applicationId).sort()).toEqual([
+      "XL2625T-T43580",
+      "XL2625T-T60418",
+    ]);
+
+    const regionNa = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      region: "NA",
+    });
+    expect(regionNa.every((app) => app.region === "NA")).toBe(true);
+    expect(regionNa.some((app) => app.applicationId === "NOISE2619T-T00001")).toBe(false);
+
+    const idnOnly = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      idn: "idn",
+    });
+    expect(idnOnly).toHaveLength(1);
+    expect(idnOnly[0]?.applicationId).toBe("NOISE2619T-T00001");
   });
 });
