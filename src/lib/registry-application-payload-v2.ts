@@ -285,9 +285,27 @@ export function normalizeExploreSearchQuery(raw: string): string {
   return q;
 }
 
+/** Exact applied/replacement (or unicode) label identity for a normalized query. */
+export function hasExactExploreLabelMatch(
+  app: BrowserApplicationV2,
+  normalizedQuery: string,
+): boolean {
+  if (!normalizedQuery) return false;
+  const applied = (app.appliedString.label ?? "").toLowerCase();
+  const appliedUnicode = (app.appliedString.unicodeLabel ?? "").toLowerCase();
+  const replacement = (app.replacementString?.label ?? "").toLowerCase();
+  return (
+    applied === normalizedQuery
+    || appliedUnicode === normalizedQuery
+    || replacement === normalizedQuery
+  );
+}
+
 /**
- * Rank free-text hits so exact applied/replacement labels outrank broader matches.
- * Lower is stronger. `null` means no free-text match.
+ * Rank free-text hits. Lower is stronger. `null` means no free-text match.
+ *
+ * Exact applied/replacement labels are ranks 0–1. Broader prefix / id / applicant
+ * ranks are only used when the result set has no exact label matches for `q`.
  *
  * Free-text intentionally excludes processingStage, applicationStatus, country, region,
  * and applicationType — those remain available only via dedicated filters.
@@ -318,49 +336,71 @@ export function exploreSearchMatchRank(
   return null;
 }
 
+function passesExploreFacetFilters(
+  app: BrowserApplicationV2,
+  filters: ExploreFilterStateV2,
+  selectedIds: ReadonlySet<string>,
+): boolean {
+  if (selectedIds.size && !selectedIds.has(app.applicationId)) return false;
+  if (filters.region !== "all" && app.region !== filters.region) return false;
+  if (filters.applicationStatus !== "all" && app.applicationStatus !== filters.applicationStatus) {
+    return false;
+  }
+  if (filters.applicationType !== "all" && app.applicationType !== filters.applicationType) {
+    return false;
+  }
+  if (filters.idn !== "all") {
+    const wantIdn = filters.idn === "idn";
+    if (app.designations.idn !== wantIdn) return false;
+  }
+  if (filters.brand !== "all") {
+    const wantBrand = filters.brand === "brand";
+    if (app.designations.brand !== wantBrand) return false;
+  }
+  if (filters.community !== "all") {
+    const wantCommunity = filters.community === "community";
+    if (app.designations.community !== wantCommunity) return false;
+  }
+  if (filters.geographic !== "all") {
+    const wantGeographic = filters.geographic === "geographic";
+    if (app.designations.geoSelfDesignated !== wantGeographic) return false;
+  }
+  return true;
+}
+
 export function filterBrowserApplicationsV2(
   applications: readonly BrowserApplicationV2[],
   filters: ExploreFilterStateV2,
 ): BrowserApplicationV2[] {
   const q = normalizeExploreSearchQuery(filters.q);
   const selectedIds = new Set(filters.ids.split(",").filter(Boolean));
-  const matched: { app: BrowserApplicationV2; rank: number }[] = [];
 
-  for (const app of applications) {
-    const rank = exploreSearchMatchRank(app, q);
-    if (rank == null) continue;
-    if (selectedIds.size && !selectedIds.has(app.applicationId)) continue;
-    if (filters.region !== "all" && app.region !== filters.region) continue;
-    if (filters.applicationStatus !== "all" && app.applicationStatus !== filters.applicationStatus) {
-      continue;
-    }
-    if (filters.applicationType !== "all" && app.applicationType !== filters.applicationType) {
-      continue;
-    }
-    if (filters.idn !== "all") {
-      const wantIdn = filters.idn === "idn";
-      if (app.designations.idn !== wantIdn) continue;
-    }
-    if (filters.brand !== "all") {
-      const wantBrand = filters.brand === "brand";
-      if (app.designations.brand !== wantBrand) continue;
-    }
-    if (filters.community !== "all") {
-      const wantCommunity = filters.community === "community";
-      if (app.designations.community !== wantCommunity) continue;
-    }
-    if (filters.geographic !== "all") {
-      const wantGeographic = filters.geographic === "geographic";
-      if (app.designations.geoSelfDesignated !== wantGeographic) continue;
-    }
-    matched.push({ app, rank });
+  // Empty free-text: facet filter only, preserve input order.
+  if (!q) {
+    return applications.filter((app) => passesExploreFacetFilters(app, filters, selectedIds));
   }
 
-  matched.sort((a, b) => {
+  const exactMatches: BrowserApplicationV2[] = [];
+  const broader: { app: BrowserApplicationV2; rank: number }[] = [];
+
+  for (const app of applications) {
+    if (!passesExploreFacetFilters(app, filters, selectedIds)) continue;
+    const rank = exploreSearchMatchRank(app, q);
+    if (rank == null) continue;
+    if (rank <= 1) exactMatches.push(app);
+    else broader.push({ app, rank });
+  }
+
+  // TLD / exact-label identity wins exclusively when any exact label hit exists.
+  if (exactMatches.length > 0) {
+    return exactMatches;
+  }
+
+  broader.sort((a, b) => {
     if (a.rank !== b.rank) return a.rank - b.rank;
     return a.app.applicationId.localeCompare(b.app.applicationId);
   });
-  return matched.map((entry) => entry.app);
+  return broader.map((entry) => entry.app);
 }
 
 /**

@@ -39,6 +39,7 @@ import {
   exploreSearchMatchRank,
   filterBrowserApplicationsV2,
   FORBIDDEN_BROWSER_V2_APPLICATION_KEYS,
+  hasExactExploreLabelMatch,
   localResultCountV2,
   metricEligibilityProbeForBrowserV2,
   normalizeExploreSearchQuery,
@@ -722,7 +723,7 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
     }),
     browserApp({
       applicationId: "NOISE2619T-T00001",
-      applicant: "Unrelated Stage Noise Corp",
+      applicant: "Example Information Corporation",
       region: "EUR",
       designations: {
         brand: false,
@@ -734,7 +735,29 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
       appliedString: { sourceRowId: "NOISE2619T-T00001", label: "alsok" },
       processingStage: "String Evaluation Processing",
     }),
+    browserApp({
+      applicationId: "NOISE2619T-T00002",
+      applicant: "Global Entertainment LLC",
+      region: "EUR",
+      appliedString: { sourceRowId: "NOISE2619T-T00002", label: "other" },
+      processingStage: "String Evaluation Processing",
+    }),
+    browserApp({
+      applicationId: "NOISE2619T-T00003",
+      applicant: "Ionic Prefix Applicant Inc.",
+      region: "AP",
+      appliedString: { sourceRowId: "NOISE2619T-T00003", label: "ionic" },
+      processingStage: "String Evaluation Processing",
+    }),
   ];
+
+  const exactIonIds = [
+    "FCL2632T-T47217",
+    "LFGL2683T-T86933",
+    "QGL2682T-T10263",
+    "XCI2688T-T41810",
+    "XL2625T-T43580",
+  ] as const;
 
   it("normalizes leading-dot extension queries", () => {
     expect(normalizeExploreSearchQuery(" .ion ")).toBe("ion");
@@ -742,31 +765,32 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
     expect(normalizeExploreSearchQuery("...")).toBe("");
   });
 
-  it("ranks exact applied labels ahead of replacement and broader matches", () => {
+  it("treats exact TLD identity exclusively when exact label matches exist", () => {
     const appliedIon = scdSearchFixture.find((app) => app.applicationId === "XL2625T-T43580")!;
     const replacementIon = scdSearchFixture.find((app) => app.applicationId === "QGL2682T-T10263")!;
-    const noise = scdSearchFixture.find((app) => app.applicationId === "NOISE2619T-T00001")!;
+    const infoCorp = scdSearchFixture.find((app) => app.applicationId === "NOISE2619T-T00001")!;
+    const entertainment = scdSearchFixture.find((app) => app.applicationId === "NOISE2619T-T00002")!;
+    const ionic = scdSearchFixture.find((app) => app.applicationId === "NOISE2619T-T00003")!;
+
+    expect(hasExactExploreLabelMatch(appliedIon, "ion")).toBe(true);
+    expect(hasExactExploreLabelMatch(replacementIon, "ion")).toBe(true);
     expect(exploreSearchMatchRank(appliedIon, "ion")).toBe(0);
     expect(exploreSearchMatchRank(replacementIon, "ion")).toBe(1);
-    expect(exploreSearchMatchRank(noise, "ion")).toBeNull();
-  });
+    expect(exploreSearchMatchRank(ionic, "ion")).toBe(2); // prefix only
+    expect(exploreSearchMatchRank(infoCorp, "ion")).toBe(4); // applicant substring
+    expect(exploreSearchMatchRank(entertainment, "ent")).toBe(4);
 
-  it("finds the five .ion / ion records without stage-substring false positives", () => {
     for (const q of [".ion", "ion"]) {
       const matches = filterBrowserApplicationsV2(scdSearchFixture, {
         ...DEFAULT_EXPLORE_FILTERS_V2,
         q,
       });
-      expect(matches.map((app) => app.applicationId).sort()).toEqual([
-        "FCL2632T-T47217",
-        "LFGL2683T-T86933",
-        "QGL2682T-T10263",
-        "XCI2688T-T41810",
-        "XL2625T-T43580",
-      ]);
+      expect(matches.map((app) => app.applicationId).sort()).toEqual([...exactIonIds]);
       expect(matches).toHaveLength(5);
-      expect(matches.some((app) => app.applicationId === "NOISE2619T-T00001")).toBe(false);
-      // Applied-ion rows remain distinct from the withdrawn application's replacement-ion row.
+      expect(matches.some((app) => app.appliedString.label === "ionic")).toBe(false);
+      expect(matches.some((app) => app.applicant.includes("Information"))).toBe(false);
+      expect(matches.some((app) => app.applicant.includes("Entertainment"))).toBe(false);
+
       const activeApplied = matches.filter((app) => app.appliedString.label === "ion");
       const withdrawnReplacement = matches.filter(
         (app) => app.replacementString?.label === "ion" && app.appliedString.label !== "ion",
@@ -775,10 +799,11 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
       expect(withdrawnReplacement).toHaveLength(1);
       expect(withdrawnReplacement[0]?.applicationStatus).toBe("Withdrawn");
       expect(withdrawnReplacement[0]?.appliedString.label).toBe("bit");
+      expect(withdrawnReplacement[0]?.replacementString?.applicationStatus).toBe("Deactivated");
     }
   });
 
-  it("finds .ent / ent as XL2625T-T60418 only", () => {
+  it("finds .ent / ent as XL2625T-T60418 only, excluding Entertainment applicant noise", () => {
     for (const q of [".ent", "ent"]) {
       const matches = filterBrowserApplicationsV2(scdSearchFixture, {
         ...DEFAULT_EXPLORE_FILTERS_V2,
@@ -788,10 +813,26 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
       expect(matches[0]?.applicationId).toBe("XL2625T-T60418");
       expect(matches[0]?.appliedString.label).toBe("ent");
       expect(matches[0]?.replacementString?.label).toBe("counseling");
+      expect(matches.some((app) => app.applicant.includes("Entertainment"))).toBe(false);
     }
   });
 
-  it("finds application IDs and indigenous by applied string", () => {
+  it("falls back to useful prefix search when no exact label exists", () => {
+    const indi = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "indi",
+    });
+    expect(indi.map((app) => app.applicationId)).toEqual(["1CI2520-T84183"]);
+
+    const ionic = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "ionic",
+    });
+    expect(ionic).toHaveLength(1);
+    expect(ionic[0]?.appliedString.label).toBe("ionic");
+  });
+
+  it("finds application IDs and exact indigenous label", () => {
     const byId = filterBrowserApplicationsV2(scdSearchFixture, {
       ...DEFAULT_EXPLORE_FILTERS_V2,
       q: "XL2625T-T43580",
@@ -805,12 +846,6 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
     });
     expect(indigenous).toHaveLength(1);
     expect(indigenous[0]?.applicationId).toBe("1CI2520-T84183");
-
-    const prefix = filterBrowserApplicationsV2(scdSearchFixture, {
-      ...DEFAULT_EXPLORE_FILTERS_V2,
-      q: "indi",
-    });
-    expect(prefix.map((app) => app.applicationId)).toEqual(["1CI2520-T84183"]);
   });
 
   it("keeps applicant-name search and dedicated region/IDN filters working", () => {
@@ -836,5 +871,15 @@ describe("RIH-SCD-SEARCH-01 Explore/Search discoverability", () => {
     });
     expect(idnOnly).toHaveLength(1);
     expect(idnOnly[0]?.applicationId).toBe("NOISE2619T-T00001");
+  });
+
+  it("preserves unfiltered Explore order when free-text is empty", () => {
+    const matches = filterBrowserApplicationsV2(scdSearchFixture, {
+      ...DEFAULT_EXPLORE_FILTERS_V2,
+      q: "",
+    });
+    expect(matches.map((app) => app.applicationId)).toEqual(
+      scdSearchFixture.map((app) => app.applicationId),
+    );
   });
 });
