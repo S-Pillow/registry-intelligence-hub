@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   decodeForecastLabelParam,
   encodeForecastLabelParam,
+  forecastAdjustedV2DetailHref,
+  forecastAdjustedV2Href,
   forecastDetailHref,
   forecastOverviewHref,
+  isForecastAdjustedV2Path,
+  isForecastDetailPath,
   normalizeForecastLabel,
 } from "@/lib/forecast-routes";
 
@@ -25,4 +29,16 @@ describe("forecast routes", () => {
     expect(forecastDetailHref("master")).toBe("/forecast/master");
     expect(forecastDetailHref("agt")).not.toBe(forecastDetailHref("master"));
   });
+
+  it("exposes gated Adjusted V2 routes without colliding with detail labels", () => {
+    expect(forecastAdjustedV2Href()).toBe("/forecast/adjusted");
+    expect(forecastAdjustedV2DetailHref(".ion")).toBe("/forecast/adjusted/ion");
+    expect(isForecastAdjustedV2Path("/forecast/adjusted")).toBe(true);
+    expect(isForecastAdjustedV2Path("/tools/registry-intelligence-hub/forecast/adjusted/ion")).toBe(
+      true,
+    );
+    expect(isForecastDetailPath("/forecast/adjusted")).toBe(false);
+    expect(isForecastDetailPath("/forecast/ion")).toBe(true);
+  });
 });
+

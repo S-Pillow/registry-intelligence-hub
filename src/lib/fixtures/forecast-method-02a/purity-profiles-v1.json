@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "forecast-adjusted-demand-purity-profiles-v1",
+  "classification": "planning_assumption",
+  "disclaimer": "These purity percentages are provisional planning assumptions for sensitivity analysis. They are not measured purity rates, calibrated confidence intervals, or AI-generated evidence presented as observation.",
+  "profiles": {
+    "general_unreviewed": {
+      "id": "general_unreviewed",
+      "label": "General / unreviewed",
+      "rates": { "low": 0.5, "middle": 0.75, "high": 1.0 },
+      "note": "Default planning assumption for strings not on the morphological-risk watchlist. Unflagged does not mean verified pure."
+    },
+    "morphological_ambiguous": {
+      "id": "morphological_ambiguous",
+      "label": "Morphological / ambiguous",
+      "rates": { "low": 0.02, "middle": 0.1, "high": 0.25 },
+      "note": "Planning assumption for strings where raw suffix matches are likely inflated by common English/morphological endings."
+    }
+  },
+  "morphologicalRiskWatchlist": [
+    {
+      "stringLabel": "ion",
+      "reason": "Extremely common English morphological ending (nation, action, million); raw ActiveDNS suffix matches substantially overstate demand for a standalone .ion extension."
+    },
+    {
+      "stringLabel": "age",
+      "reason": "Common ending in package, language, percentage, and similar compounds; high false-positive suffix demand risk."
+    },
+    {
+      "stringLabel": "ent",
+      "reason": "Frequent ending in content, present, client, and related forms; raw suffix counts are morphologically ambiguous."
+    },
+    {
+      "stringLabel": "ity",
+      "reason": "Nominalizing ending (city→community patterns, opportunity, university fragments); high morphological false-positive risk."
+    },
+    {
+      "stringLabel": "king",
+      "reason": "Embedded lexical fragment in parking, banking, ranking, and similar compounds rather than a clean standalone brand token."
+    },
+    {
+      "stringLabel": "hop",
+      "reason": "Short commercial/morphological fragment that appears inside shop and related compounds; ambiguous as a free-standing extension signal."
+    },
+    {
+      "stringLabel": "line",
+      "reason": "Extremely common compound ending (online, timeline, hotline); raw suffix demand is not a clean signal of .line intent."
+    }
+  ],
+  "futureReplacementNote": "Replace this fixture with measured, provenance-backed purity inputs without changing the Adjusted V2 calculation engine contract."
+}

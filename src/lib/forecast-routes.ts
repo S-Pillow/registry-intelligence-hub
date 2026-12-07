@@ -51,6 +51,27 @@ export function forecastLocalPreviewHref(): string {
   return "/forecast/preview";
 }
 
+/** Gated Experimental Adjusted Forecast V2 overview (METHOD-02A). */
+export function forecastAdjustedV2Href(): string {
+  return "/forecast/adjusted";
+}
+
+/** Gated Experimental Adjusted Forecast V2 detail. */
+export function forecastAdjustedV2DetailHref(label: string): string | null {
+  const normalized = normalizeForecastLabel(label);
+  if (!normalized) return null;
+  return `/forecast/adjusted/${encodeForecastLabelParam(normalized)}`;
+}
+
+export function isForecastAdjustedV2Path(pathname: string): boolean {
+  const cleaned = pathname.replace(/\/+$/, "");
+  const parts = cleaned.split("/").filter(Boolean);
+  const idx = parts.lastIndexOf("forecast");
+  if (idx < 0) return false;
+  const rest = parts.slice(idx + 1);
+  return rest[0] === "adjusted";
+}
+
 export function isForecastDetailPath(pathname: string): boolean {
   const cleaned = pathname.replace(/\/+$/, "");
   const parts = cleaned.split("/").filter(Boolean);
@@ -58,5 +79,7 @@ export function isForecastDetailPath(pathname: string): boolean {
   const idx = parts.lastIndexOf("forecast");
   if (idx < 0) return false;
   const rest = parts.slice(idx + 1);
-  return rest.length === 1 && rest[0] !== "preview";
+  return (
+    rest.length === 1 && rest[0] !== "preview" && rest[0] !== "adjusted"
+  );
 }
