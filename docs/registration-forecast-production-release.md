@@ -1,19 +1,51 @@
 # Experimental registration forecast — production release record
 
 **Status:** **ACCEPTED REAL-DATA PRODUCTION RELEASE** (public forecast publication enabled).
-Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD).
+Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01).
 
 This document is the durable release record and operational reference.
+
+## RIH-FCAST-UXFIX-01 production deployment (2026-12-07 UTC)
+
+**Status:** **ACCEPTED** — Forecast Hub navigation / methodology UI correction deployed; forecast data and publication selector unchanged.
+
+| Fact | Value |
+| --- | --- |
+| PR | [#13](https://github.com/S-Pillow/registry-intelligence-hub/pull/13) **MERGED** (fast-forward) |
+| `main` at merge | `3b1906501ccab9c440568d9e64a1ce80df7b0f6e` |
+| Deployed source | `3b1906501ccab9c440568d9e64a1ce80df7b0f6e` |
+| Prior production source | `ad5930c02b31e04bb7a101a58bf61da17c87d058` |
+| New BUILD_ID | `l9tiqzNE6eITbRBz02pCk` |
+| Prior BUILD_ID | `_jTAHRH7hWYcPl1xg-q39` |
+| Pre-deploy backup | `/root/backups/rih-fcast-uxfix-01-pre-20261207T103906Z` |
+| Publication selector | `real-data-v1` unchanged |
+| Real-data artifact SHA-256 | `aaec35ef…bbb11c` unchanged |
+| Nginx / unrelated PM2 apps | not modified / not restarted |
+
+### Accepted live verification (Builder-observed)
+
+- Command Center primary nav includes **Forecast**; click opens real-data overview
+- Overview: **1,126** selected/current SCD strings; Modern/Historic/Blend available
+- Modern & Blend labeled experimental; Historic labeled shared 39-registry benchmark
+- Methodology: measured ActiveDNS vs modeled estimates; `.com` included; factors `1.347 / 3.641 / 9.057`
+- `/forecast/indigenous` detail → Forecast nav returns same real-data overview
+- No legacy example catalog; no development-preview banner
+- HTTP 200 on Command Center, Explore, Forecast overview/detail
+
+### Known residual
+
+- Lightweight `command-center-forecast-entry` (“Open Registration Forecast”) sits on the classic Command Center title block and is **not shown** on the live Orientation V2 Command Center surface. Primary-nav Forecast satisfies the authorized acceptance path.
+
 
 ## Current production release facts (observed)
 
 | Fact | Value |
 | --- | --- |
-| Production source (detached) | `ad5930c02b31e04bb7a101a58bf61da17c87d058` |
-| Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` |
-| Production BUILD_ID | `_jTAHRH7hWYcPl1xg-q39` |
-| Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` |
-| Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` |
+| Production source (detached) | `3b1906501ccab9c440568d9e64a1ce80df7b0f6e` (RIH-FCAST-UXFIX-01 UI correction; PR #13 FF into `main`) |
+| Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` (unchanged) |
+| Production BUILD_ID | `l9tiqzNE6eITbRBz02pCk` |
+| Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (**unchanged**) |
+| Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
 | Real-data artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json` |
 | Manifest identity | `experimental-registration-forecast-real-data-v1` (`src/lib/fixtures/forecast-real-data-02/release-manifest-real-data-v1.json`) |
 | Publication gate | **`RIH_FORECAST_PUBLICATION_ENABLED=1`** (live) |
@@ -58,9 +90,10 @@ Selected current strings: **1,126**.
 
 | Item | Location |
 | --- | --- |
-| Pre-deploy backup | `/root/backups/rih-fcast-data-prod-pre-20261130T140107Z` |
-| Prior source SHA | `360021d720dd9af0ba2a57d78325714dfcd5d3c5` |
-| Prior BUILD_ID | `RIi1jQHCv9i0QKF60LhuY` |
+| UXFIX-01 pre-deploy backup | `/root/backups/rih-fcast-uxfix-01-pre-20261207T103906Z` (`.next` + BUILD_ID + PM2 evidence; prior source `ad5930c…` / BUILD `_jTAHRH7hWYcPl1xg-q39`) |
+| DATA-PROD pre-deploy backup | `/root/backups/rih-fcast-data-prod-pre-20261130T140107Z` |
+| Prior mid-panel source SHA | `360021d720dd9af0ba2a57d78325714dfcd5d3c5` |
+| Prior mid-panel BUILD_ID | `RIi1jQHCv9i0QKF60LhuY` |
 | Prior v1 artifact (still on host) | `.data/registration-forecast/publication/experimental-registration-forecast-release-v1.json` |
 | Prior v1 SHA-256 | `748a691d4d38fef346e56bcfbc2b084d0f1788b4f7d038b7516b631a3f3cb383` |
 
