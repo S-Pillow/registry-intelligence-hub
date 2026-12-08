@@ -16,19 +16,13 @@ Adjusted V2 introduces an evidence-informed planning model:
 
 No renewal percentage is applied on top of the shelf multipliers (the external reference already reflects mature registry sizes).
 
-## Morphological-risk watchlist (initial)
+## Morphological-risk watchlist
 
-Centralized in `src/lib/fixtures/forecast-method-02a/purity-profiles-v1.json`:
+Centralized in `src/lib/fixtures/forecast-method-02a/purity-profiles-v1.json`.
 
-| Label | Why flagged |
-| --- | --- |
-| ion | Extremely common English morphological ending |
-| age | Common compound ending (package, language, …) |
-| ent | Common ending (content, present, …) |
-| ity | Nominalizing / morphological ending |
-| king | Embedded fragment (parking, banking, …) |
-| hop | Short commercial/morphological fragment (shop, …) |
-| line | Extremely common compound ending (online, …) |
+Initial set: `ion`, `age`, `ent`, `ity`, `king`, `hop`, `line`.
+
+Ranking-quality correction (top-20 review): `sign`, `all`, `ace`, `port`, `use`, `air`, `enter`, `ans`, `ins`, `her`, `try`, `log`, `ass`, `ber`, `ver` — each documented with a brief contamination example (e.g. design/assign → `.sign`). Same Morphological / ambiguous rates **2% / 10% / 25%**; no new profiles or purity percentages.
 
 This list is **not exhaustive**. Unflagged strings are **not** verified pure.
 

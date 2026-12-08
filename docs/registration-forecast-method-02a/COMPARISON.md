@@ -14,7 +14,7 @@ Planning-assumption Adjusted V2 (purity × Toyroom shelf multipliers) versus leg
 | .hop | 290,902 | Morphological / ambiguous ⚠ | 10% | 391,945 / 1,059,213 / 2,634,787 | 873 / 5,818 / 21,090 | -99.5% | estimated |
 | .line | 276,082 | Morphological / ambiguous ⚠ | 10% | 371,978 / 1,005,251 / 2,500,558 | 828 / 5,522 / 20,016 | -99.5% | estimated |
 | .hub | 219,900 | General / unreviewed | 75% | 296,281 / 800,685 / 1,991,701 | 16,493 / 32,985 / 63,771 | -95.9% | estimated |
-| .ace | 178,295 | General / unreviewed | 75% | 240,225 / 649,196 / 1,614,872 | 13,372 / 26,744 / 51,706 | -95.9% | estimated |
+| .ace | 178,295 | Morphological / ambiguous ⚠ | 10% | 240,225 / 649,196 / 1,614,872 | 535 / 3,566 / 12,926 | -99.5% | estimated |
 | .indigenous | 158 | General / unreviewed | 75% | 213 / 575 / 1,431 | 12 / 24 / 46 | -95.8% | estimated |
 | .abion | 136 | General / unreviewed | 75% | — | — | — | excluded_brand |
 | .adeka | 58 | General / unreviewed | 75% | — | — | — | excluded_brand |
@@ -24,23 +24,23 @@ Planning-assumption Adjusted V2 (purity × Toyroom shelf multipliers) versus leg
 
 | Rank | Extension | Raw demand | Profile | Adjusted V2 middle | Modern middle | Mid %Δ |
 | ---: | --- | ---: | --- | ---: | ---: | ---: |
-| 1 | .sign | 243,777 | General / unreviewed | 36,567 | 887,624 | -95.9% |
-| 2 | .hub | 219,900 | General / unreviewed | 32,985 | 800,685 | -95.9% |
-| 3 | .lab | 203,831 | General / unreviewed | 30,575 | 742,176 | -95.9% |
-| 4 | .all | 187,505 | General / unreviewed | 28,126 | 682,731 | -95.9% |
-| 5 | .ace | 178,295 | General / unreviewed | 26,744 | 649,196 | -95.9% |
-| 6 | .port | 178,065 | General / unreviewed | 26,710 | 648,358 | -95.9% |
-| 7 | .use | 175,376 | General / unreviewed | 26,306 | 638,567 | -95.9% |
-| 8 | .ion | 1,267,899 | Morphological / ambiguous | 25,358 | 4,616,589 | -99.5% |
-| 9 | .any | 160,990 | General / unreviewed | 24,149 | 586,186 | -95.9% |
-| 10 | .air | 159,091 | General / unreviewed | 23,864 | 579,271 | -95.9% |
-| 11 | .enter | 158,202 | General / unreviewed | 23,730 | 576,035 | -95.9% |
-| 12 | .labs | 153,427 | General / unreviewed | 23,014 | 558,648 | -95.9% |
-| 13 | .ver | 144,398 | General / unreviewed | 21,660 | 525,772 | -95.9% |
-| 14 | .ans | 137,747 | General / unreviewed | 20,662 | 501,555 | -95.9% |
-| 15 | .ins | 131,597 | General / unreviewed | 19,740 | 479,162 | -95.9% |
-| 16 | .her | 122,544 | General / unreviewed | 18,382 | 446,199 | -95.9% |
-| 17 | .try | 114,607 | General / unreviewed | 17,191 | 417,299 | -95.9% |
-| 18 | .log | 100,587 | General / unreviewed | 15,088 | 366,251 | -95.9% |
-| 19 | .ass | 98,168 | General / unreviewed | 14,725 | 357,443 | -95.9% |
-| 20 | .ber | 91,157 | General / unreviewed | 13,674 | 331,915 | -95.9% |
+| 1 | .hub | 219,900 | General / unreviewed | 32,985 | 800,685 | -95.9% |
+| 2 | .lab | 203,831 | General / unreviewed | 30,575 | 742,176 | -95.9% |
+| 3 | .ion | 1,267,899 | Morphological / ambiguous | 25,358 | 4,616,589 | -99.5% |
+| 4 | .any | 160,990 | General / unreviewed | 24,149 | 586,186 | -95.9% |
+| 5 | .labs | 153,427 | General / unreviewed | 23,014 | 558,648 | -95.9% |
+| 6 | .way | 90,909 | General / unreviewed | 13,636 | 331,012 | -95.9% |
+| 7 | .therapy | 83,771 | General / unreviewed | 12,566 | 305,021 | -95.9% |
+| 8 | .era | 83,337 | General / unreviewed | 12,501 | 303,441 | -95.9% |
+| 9 | .den | 83,205 | General / unreviewed | 12,481 | 302,960 | -95.9% |
+| 10 | .corp | 81,638 | General / unreviewed | 12,246 | 297,255 | -95.9% |
+| 11 | .ada | 80,671 | General / unreviewed | 12,101 | 293,734 | -95.9% |
+| 12 | .wellness | 78,426 | General / unreviewed | 11,764 | 285,559 | -95.9% |
+| 13 | .project | 76,295 | General / unreviewed | 11,444 | 277,800 | -95.9% |
+| 14 | .ops | 74,109 | General / unreviewed | 11,116 | 269,841 | -95.9% |
+| 15 | .lan | 73,418 | General / unreviewed | 11,013 | 267,325 | -95.9% |
+| 16 | .official | 72,665 | General / unreviewed | 10,900 | 264,583 | -95.9% |
+| 17 | .collective | 71,158 | General / unreviewed | 10,674 | 259,096 | -95.9% |
+| 18 | .ish | 70,732 | General / unreviewed | 10,610 | 257,545 | -95.9% |
+| 19 | .ent | 516,377 | Morphological / ambiguous | 10,328 | 1,880,197 | -99.5% |
+| 20 | .coaching | 68,141 | General / unreviewed | 10,221 | 248,110 | -95.9% |

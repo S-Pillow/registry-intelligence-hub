@@ -45,6 +45,66 @@
     {
       "stringLabel": "line",
       "reason": "Extremely common compound ending (online, timeline, hotline); raw suffix demand is not a clean signal of .line intent."
+    },
+    {
+      "stringLabel": "sign",
+      "reason": "Common compound ending in design and assign; literal suffix matches inflate standalone .sign demand."
+    },
+    {
+      "stringLabel": "all",
+      "reason": "Frequent ending in small, install, and related forms; raw suffix counts are morphologically contaminated."
+    },
+    {
+      "stringLabel": "ace",
+      "reason": "Common ending in place and similar compounds; literal ActiveDNS matches overstate free-standing .ace intent."
+    },
+    {
+      "stringLabel": "port",
+      "reason": "Embedded in support, transport, and related compounds; high false-positive suffix demand risk."
+    },
+    {
+      "stringLabel": "use",
+      "reason": "Common ending in house, abuse, and similar forms; raw suffix matches are morphologically ambiguous."
+    },
+    {
+      "stringLabel": "air",
+      "reason": "Frequent ending in chair and related compounds; literal suffix counts overstate standalone .air demand."
+    },
+    {
+      "stringLabel": "enter",
+      "reason": "Common ending in center and related forms; raw suffix matches are morphologically contaminated."
+    },
+    {
+      "stringLabel": "ans",
+      "reason": "Short ending in plans and similar plurals/compounds; literal suffix demand is ambiguous for .ans."
+    },
+    {
+      "stringLabel": "ins",
+      "reason": "Common plural/compound ending in wins, skins, and related forms; high morphological false-positive risk."
+    },
+    {
+      "stringLabel": "her",
+      "reason": "Extremely common ending in other and related forms; raw suffix matches substantially overstate .her intent."
+    },
+    {
+      "stringLabel": "try",
+      "reason": "Common ending in country, industry, and related compounds; literal suffix demand is morphologically ambiguous."
+    },
+    {
+      "stringLabel": "log",
+      "reason": "Embedded in catalog and related compounds; raw suffix counts inflate standalone .log demand."
+    },
+    {
+      "stringLabel": "ass",
+      "reason": "Common ending in class, grass, and related forms; high morphological false-positive risk."
+    },
+    {
+      "stringLabel": "ber",
+      "reason": "Frequent ending in number, member, and related forms; literal suffix matches overstate free-standing .ber demand."
+    },
+    {
+      "stringLabel": "ver",
+      "reason": "Common ending in server and related compounds; raw suffix counts are morphologically contaminated."
     }
   ],
   "futureReplacementNote": "Replace this fixture with measured, provenance-backed purity inputs without changing the Adjusted V2 calculation engine contract."
