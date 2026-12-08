@@ -1,9 +1,37 @@
 # Experimental registration forecast — production release record
 
 **Status:** **ACCEPTED REAL-DATA PRODUCTION RELEASE** (public forecast publication enabled).
-Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01).
+Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01). Adjusted V2 gated source deployed **2026-12-08 UTC** (RIH-FCAST-METHOD-02A; public V2 remains disabled).
 
 This document is the durable release record and operational reference.
+
+## RIH-FCAST-METHOD-02A production deployment (2026-12-08 UTC)
+
+**Status:** **ACCEPTED** — Gated Experimental Adjusted Forecast V2 source deployed; public Forecast remains `real-data-v1` Modern/Historic/Blend. `RIH_FORECAST_ADJUSTED_V2_PREVIEW` not enabled.
+
+| Fact | Value |
+| --- | --- |
+| PR | [#15](https://github.com/S-Pillow/registry-intelligence-hub/pull/15) **MERGED** (fast-forward) |
+| `main` at merge | `dafc8c177f091ff390ebc9057d604a734bf72b42` |
+| Deployed source | `dafc8c177f091ff390ebc9057d604a734bf72b42` |
+| Prior production source | `8aa86100bd0be7b5b2cf4c65858c78aa70a259e9` |
+| New BUILD_ID | `9cEGFhlhwRNiVHyOIhfAo` |
+| Prior BUILD_ID | `MRxPyX39HY1B1U6Pa5dLY` |
+| Pre-deploy backup | `/root/backups/rih-fcast-method-02a-pre-20261208T032438Z` |
+| V2 preview env | absent / disabled (`RIH_FORECAST_ADJUSTED_V2_PREVIEW` unset; `RIH_FORECAST_LOCAL_PREVIEW=0`) |
+| Public `/forecast/adjusted` | **HTTP 404** (expected) |
+| Forecast selector / artifact | `real-data-v1` / `aaec35ef…bbb11c` unchanged |
+| Browser payload / graph | `0c33394b…a31cbd` / `1d8ba53c…f80ad` unchanged |
+| Nginx / unrelated PM2 apps | not modified / not restarted |
+
+### Accepted live verification (Builder-observed)
+
+- Command Center, Explore, Forecast overview/detail HTTP healthy
+- Explore `.ion` = **5**, `.ent` = **1**
+- Forecast overview: **1,126** selected/current; Modern / Historic / Blend available
+- `.ace` Modern unchanged: **240,225 / 649,196 / 1,614,872**
+- V2 routes `/forecast/adjusted` and `/forecast/adjusted/ion` return **404**
+- V2 modules present in deployed source; no public Forecast nav bypass
 
 ## RIH-SCD-SEARCH-01 production deployment (2026-12-07 UTC)
 
@@ -72,15 +100,16 @@ Also confirmed: empty Explore order stable; region/IDN filters work; Command Cen
 
 | Fact | Value |
 | --- | --- |
-| Production source (detached) | `8aa86100bd0be7b5b2cf4c65858c78aa70a259e9` (RIH-SCD-SEARCH-01 Explore/Search correction; PR #14 FF into `main`) |
+| Production source (detached) | `dafc8c177f091ff390ebc9057d604a734bf72b42` (RIH-FCAST-METHOD-02A gated Adjusted V2 source; PR #15 FF into `main`; public V2 disabled) |
 | Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` (unchanged) |
-| Production BUILD_ID | `MRxPyX39HY1B1U6Pa5dLY` |
+| Production BUILD_ID | `9cEGFhlhwRNiVHyOIhfAo` |
 | Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (**unchanged**) |
 | Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
 | Real-data artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json` |
 | Manifest identity | `experimental-registration-forecast-real-data-v1` (`src/lib/fixtures/forecast-real-data-02/release-manifest-real-data-v1.json`) |
 | Publication gate | **`RIH_FORECAST_PUBLICATION_ENABLED=1`** (live) |
 | Local preview gate | Off (`RIH_FORECAST_LOCAL_PREVIEW=0`) |
+| Adjusted V2 preview gate | Off (`RIH_FORECAST_ADJUSTED_V2_PREVIEW` unset) |
 | Public overview | https://forgeforward.app/tools/registry-intelligence-hub/forecast |
 | PM2 application | `registry-intelligence-hub` only (Node **22.23.2**; persisted via host ecosystem + `env_file` + `pm2 save`) |
 | SCD applications snapshot | `snap-aps-2026-applications-string-confirmation-v1` (present on host) |
@@ -121,6 +150,7 @@ Selected current strings: **1,126**.
 
 | Item | Location |
 | --- | --- |
+| METHOD-02A pre-deploy backup | `/root/backups/rih-fcast-method-02a-pre-20261208T032438Z` (`.next` + BUILD_ID + PM2 evidence; prior source `8aa8610…` / BUILD `MRxPyX39HY1B1U6Pa5dLY`) |
 | SEARCH-01 pre-deploy backup | `/root/backups/rih-scd-search-01-pre-20261207T112047Z` (`.next` + BUILD_ID + PM2 evidence; prior source `3b19065…` / BUILD `l9tiqzNE6eITbRBz02pCk`) |
 | UXFIX-01 pre-deploy backup | `/root/backups/rih-fcast-uxfix-01-pre-20261207T103906Z` (`.next` + BUILD_ID + PM2 evidence; prior source `ad5930c…` / BUILD `_jTAHRH7hWYcPl1xg-q39`) |
 | DATA-PROD pre-deploy backup | `/root/backups/rih-fcast-data-prod-pre-20261130T140107Z` |
