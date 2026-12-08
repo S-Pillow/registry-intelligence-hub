@@ -353,6 +353,7 @@ export function ForecastOverviewContent({
           <div className="mt-4">
             <ForecastMiddleComparison
               availability={availability}
+              routeMode={routeMode}
               rows={spotlight.map((row) => ({
                 stringLabel: row.stringLabel,
                 extension: row.extension,

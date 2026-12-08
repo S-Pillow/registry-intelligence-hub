@@ -1,6 +1,10 @@
 "use client";
 
-import { ForecastLink, type ForecastAvailability } from "@/components/registry/forecast-link";
+import {
+  ForecastLink,
+  type ForecastAvailability,
+  type ForecastLinkRouteMode,
+} from "@/components/registry/forecast-link";
 import { sharedMiddleScenarioScaleMax } from "@/lib/forecast-publication-candidate";
 
 function formatCount(value: number | null | undefined): string {
@@ -22,9 +26,12 @@ export type ForecastMiddleComparisonRow = {
 export function ForecastMiddleComparison({
   rows,
   availability,
+  routeMode = "primary",
 }: {
   rows: ReadonlyArray<ForecastMiddleComparisonRow>;
   availability: ForecastAvailability;
+  /** Defaults to primary detail routes for existing callers. */
+  routeMode?: ForecastLinkRouteMode;
 }) {
   const scaleMax = sharedMiddleScenarioScaleMax(rows.map((row) => row.middle));
   const ariaParts = rows.map((row) => {
@@ -59,6 +66,7 @@ export function ForecastMiddleComparison({
             <ForecastLink
               label={row.stringLabel}
               availability={availability}
+              routeMode={routeMode}
               className="font-mono text-sm font-bold text-[#006a56] underline-offset-2 hover:underline"
             />
             <div className="min-w-0">

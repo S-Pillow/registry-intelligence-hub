@@ -77,4 +77,39 @@ describe("ForecastMiddleComparison", () => {
     expect(screen.getByTestId("forecast-middle-comparison-zero")).toHaveTextContent("0");
     expect(screen.queryByTestId("forecast-middle-unavailable-zero")).not.toBeInTheDocument();
   });
+
+  it("defaults comparison links to primary detail routes", () => {
+    render(
+      <ForecastMiddleComparison
+        availability={{ enabled: true, labels: ["hub"] }}
+        rows={[
+          { stringLabel: "hub", extension: ".hub", middle: 100, measuredDomainCount: 10 },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("forecast-link-hub")).toHaveAttribute("href", "/forecast/hub");
+  });
+
+  it("routes comparison chart links through the legacy archive when requested", () => {
+    render(
+      <ForecastMiddleComparison
+        routeMode="legacy"
+        availability={{ enabled: true, labels: ["hub"] }}
+        rows={[
+          { stringLabel: "hub", extension: ".hub", middle: 100, measuredDomainCount: 10 },
+          {
+            stringLabel: "absent",
+            extension: ".absent",
+            middle: 40,
+            measuredDomainCount: 1,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("forecast-link-hub")).toHaveAttribute(
+      "href",
+      "/forecast/legacy/hub",
+    );
+    expect(screen.queryByTestId("forecast-link-absent")).not.toBeInTheDocument();
+  });
 });

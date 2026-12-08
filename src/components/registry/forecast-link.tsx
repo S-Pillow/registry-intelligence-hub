@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { useForecastAvailability } from "@/components/registry/forecast-availability-provider";
-import { forecastDetailHref, normalizeForecastLabel } from "@/lib/forecast-routes";
+import {
+  forecastDetailHref,
+  forecastLegacyDetailHref,
+  normalizeForecastLabel,
+} from "@/lib/forecast-routes";
 
 export type ForecastAvailability = {
   enabled: boolean;
   labels: ReadonlySet<string> | readonly string[];
 };
+
+/** Primary = /forecast/[label]; legacy = /forecast/legacy/[label] archive. */
+export type ForecastLinkRouteMode = "primary" | "legacy";
 
 function labelAvailable(availability: ForecastAvailability | null | undefined, label: string): boolean {
   if (!availability?.enabled) return false;
@@ -29,6 +36,7 @@ export function ForecastLink({
   className,
   testId,
   fallback = null,
+  routeMode = "primary",
 }: {
   label: string;
   availability?: ForecastAvailability | null;
@@ -36,10 +44,13 @@ export function ForecastLink({
   className?: string;
   testId?: string;
   fallback?: React.ReactNode;
+  /** Defaults to primary detail routes for existing callers. */
+  routeMode?: ForecastLinkRouteMode;
 }) {
   const ctx = useForecastAvailability();
   const resolved = availability ?? ctx;
-  const href = forecastDetailHref(label);
+  const href =
+    routeMode === "legacy" ? forecastLegacyDetailHref(label) : forecastDetailHref(label);
   if (!href || !labelAvailable(resolved, label)) {
     return <>{fallback}</>;
   }

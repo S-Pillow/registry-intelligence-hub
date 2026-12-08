@@ -30,4 +30,29 @@ describe("ForecastLink", () => {
     expect(screen.getByTestId("disabled-fallback")).toBeInTheDocument();
     expect(screen.queryByTestId("forecast-link-agt")).not.toBeInTheDocument();
   });
+
+  it("defaults to primary detail routes and supports legacy archive routes", () => {
+    render(
+      <ForecastAvailabilityProvider enabled labels={["hub"]}>
+        <ForecastLink label="hub" testId="forecast-link-hub-primary" />
+        <ForecastLink label="hub" routeMode="legacy" testId="forecast-link-hub-legacy" />
+        <ForecastLink
+          label="missing"
+          routeMode="legacy"
+          fallback={<span data-testid="legacy-fallback">nope</span>}
+        />
+      </ForecastAvailabilityProvider>,
+    );
+    expect(screen.getByTestId("forecast-link-hub-primary")).toHaveAttribute(
+      "href",
+      "/forecast/hub",
+    );
+    expect(screen.getByTestId("forecast-link-hub-legacy")).toHaveAttribute(
+      "href",
+      "/forecast/legacy/hub",
+    );
+    expect(screen.getByTestId("legacy-fallback")).toBeInTheDocument();
+    expect(screen.queryByTestId("forecast-link-missing")).not.toBeInTheDocument();
+  });
 });
+
