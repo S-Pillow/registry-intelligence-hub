@@ -84,4 +84,20 @@ describe("ForecastAdjustedV2DetailContent", () => {
     expect(screen.getByText(/not a validated prediction/i)).toBeInTheDocument();
     expect(screen.queryByText(/^Validated Prediction$/i)).not.toBeInTheDocument();
   });
+
+  it("omits development-preview framing in public presentation", () => {
+    render(
+      <ForecastAdjustedV2DetailContent
+        catalog={catalog}
+        row={row}
+        presentation="public"
+      />,
+    );
+    expect(screen.getByTestId("forecast-adjusted-v2-public-disclosure")).toBeInTheDocument();
+    expect(screen.queryByText(/Development-gated preview/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/not a validated prediction/i)).toBeInTheDocument();
+    expect(screen.getByTestId("forecast-adjusted-v2-detail-companion-nav")).toHaveTextContent(
+      /Legacy Forecast/i,
+    );
+  });
 });

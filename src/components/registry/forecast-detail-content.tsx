@@ -13,7 +13,7 @@ import {
   type ForecastRealDataCatalogView,
   type ForecastRealDataStringView,
 } from "@/lib/forecast-real-data";
-import { forecastOverviewHref } from "@/lib/forecast-routes";
+import { forecastOverviewHref as defaultForecastOverviewHref } from "@/lib/forecast-routes";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -29,9 +29,17 @@ function isRealDataRow(
 export function ForecastDetailContent({
   catalog,
   row,
+  experienceLabel = "Experimental forecast",
+  overviewHref = defaultForecastOverviewHref(),
+  companionHref,
+  companionLabel,
 }: {
   catalog: ForecastCatalogView | ForecastRealDataCatalogView;
   row: ForecastStringView | ForecastRealDataStringView;
+  experienceLabel?: string;
+  overviewHref?: string;
+  companionHref?: string | null;
+  companionLabel?: string;
 }) {
   const real = isForecastRealDataCatalog(catalog) && isRealDataRow(row) ? row : null;
 
@@ -48,7 +56,7 @@ export function ForecastDetailContent({
 
       <main className="mx-auto max-w-[960px] px-4 py-6 sm:px-6">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
-          Experimental forecast
+          {experienceLabel}
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950" data-testid="forecast-detail-heading">
           {row.extension}
@@ -218,11 +226,20 @@ export function ForecastDetailContent({
           <ForecastMethodologyDisclosure catalog={catalog} compact />
         </div>
 
-        <p className="mt-6 text-sm">
-          <Link href={forecastOverviewHref()} className="font-semibold text-[#006a56] underline">
+        <div className="mt-6 flex flex-wrap gap-4 text-sm">
+          <Link href={overviewHref} className="font-semibold text-[#006a56] underline">
             Back to forecast overview
           </Link>
-        </p>
+          {companionHref && companionLabel ? (
+            <Link
+              href={companionHref}
+              className="font-semibold text-[#006a56] underline"
+              data-testid="forecast-detail-companion-nav"
+            >
+              {companionLabel}
+            </Link>
+          ) : null}
+        </div>
       </main>
     </div>
   );

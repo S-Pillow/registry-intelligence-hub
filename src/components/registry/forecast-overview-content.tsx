@@ -22,7 +22,12 @@ import {
   type ForecastRealDataCatalogView,
   type ForecastRealDataStringView,
 } from "@/lib/forecast-real-data";
-import { forecastDetailHref, forecastOverviewHref } from "@/lib/forecast-routes";
+import {
+  forecastDetailHref,
+  forecastLegacyDetailHref,
+  forecastLegacyOverviewHref,
+  forecastOverviewHref,
+} from "@/lib/forecast-routes";
 
 function forecastModelTabLabel(key: ForecastModelKind): string {
   if (key === "modern") return "Modern (experimental)";
@@ -112,13 +117,25 @@ export function ForecastOverviewContent({
   catalog,
   accessLabel,
   initialModel = "modern",
+  archiveNotice,
+  routeMode = "primary",
+  companionNav,
 }: {
   catalog: ForecastCatalogView | ForecastRealDataCatalogView;
-  /** Development-only banner. Omit for ordinary / production publication visitors. */
+  /** Development-only or archive banner. Omit for ordinary production visitors. */
   accessLabel?: string;
   /** Server-selected model (URL `?model=`). Rankings follow this without client-only state. */
   initialModel?: ForecastModelKind;
+  /** Explains Legacy Forecast archive semantics when set. */
+  archiveNotice?: string;
+  /** primary = /forecast; legacy = /forecast/legacy archive paths. */
+  routeMode?: "primary" | "legacy";
+  companionNav?: { href: string; label: string };
 }) {
+  const overviewHrefForModel =
+    routeMode === "legacy" ? forecastLegacyOverviewHref : forecastOverviewHref;
+  const detailHrefForLabel =
+    routeMode === "legacy" ? forecastLegacyDetailHref : forecastDetailHref;
   const realCatalog = isForecastRealDataCatalog(catalog) ? catalog : null;
   const availability: ForecastAvailability = useMemo(
     () => ({ enabled: true, labels: catalog.labelSet }),
@@ -177,7 +194,7 @@ export function ForecastOverviewContent({
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-overview-page">
       <HubStandaloneChrome active="Forecast" />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6" data-testid="forecast-overview-main">
         {accessLabel ? (
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
             {accessLabel}
@@ -195,6 +212,25 @@ export function ForecastOverviewContent({
           2026 extensions
           {realCatalog ? " confirmed on String Confirmation Day" : ""}.
         </p>
+        {archiveNotice ? (
+          <div
+            className="mt-4 rounded border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-800"
+            data-testid="forecast-legacy-archive-notice"
+          >
+            {archiveNotice}
+          </div>
+        ) : null}
+        {companionNav ? (
+          <p className="mt-3 text-sm">
+            <Link
+              href={companionNav.href}
+              className="font-semibold text-[#006a56] underline"
+              data-testid="forecast-companion-nav"
+            >
+              {companionNav.label}
+            </Link>
+          </p>
+        ) : null}
 
         {realCatalog ? (
           <section
@@ -284,7 +320,7 @@ export function ForecastOverviewContent({
                 return (
                   <Link
                     key={key}
-                    href={forecastOverviewHref({ model: key })}
+                    href={overviewHrefForModel({ model: key })}
                     role="tab"
                     aria-selected={active}
                     className={className}
@@ -402,7 +438,7 @@ export function ForecastOverviewContent({
                   >
                     <td className="px-3 py-2 font-mono font-semibold">
                       <Link
-                        href={forecastDetailHref(row.stringLabel) ?? "#"}
+                        href={detailHrefForLabel(row.stringLabel) ?? "#"}
                         className="text-[#006a56] underline-offset-2 hover:underline"
                       >
                         {row.extension}

@@ -4,7 +4,12 @@ import type {
   ForecastAdjustedV2CatalogView,
   ForecastAdjustedV2Row,
 } from "@/lib/forecast-adjusted-demand-v2";
-import { forecastAdjustedV2Href, forecastDetailHref } from "@/lib/forecast-routes";
+import {
+  forecastAdjustedV2Href,
+  forecastLegacyDetailHref,
+  forecastLegacyOverviewHref,
+  forecastOverviewHref,
+} from "@/lib/forecast-routes";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -19,11 +24,17 @@ function bandText(band: { low: number; middle: number; high: number } | null): s
 export function ForecastAdjustedV2DetailContent({
   catalog,
   row,
+  presentation = "preview",
 }: {
   catalog: ForecastAdjustedV2CatalogView;
   row: ForecastAdjustedV2Row;
+  presentation?: "preview" | "public";
 }) {
-  const legacyHref = forecastDetailHref(row.stringLabel);
+  const isPublic = presentation === "public";
+  const overviewHref = isPublic ? forecastOverviewHref() : forecastAdjustedV2Href();
+  const companionHref = isPublic
+    ? forecastLegacyDetailHref(row.stringLabel)
+    : forecastLegacyOverviewHref();
 
   return (
     <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-adjusted-v2-detail">
@@ -37,9 +48,19 @@ export function ForecastAdjustedV2DetailContent({
       />
 
       <main className="mx-auto max-w-[960px] px-4 py-6 sm:px-6">
-        <div className="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          {catalog.title} preview — planning assumptions, not a validated prediction.
-        </div>
+        {isPublic ? (
+          <div
+            className="rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            data-testid="forecast-adjusted-v2-public-disclosure"
+          >
+            {catalog.title} — planning assumptions, not a validated prediction. Assumed purity is
+            provisional; measured matches remain separate from modeled estimates.
+          </div>
+        ) : (
+          <div className="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            {catalog.title} preview — planning assumptions, not a validated prediction.
+          </div>
+        )}
 
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           Proposed extension
@@ -152,12 +173,18 @@ export function ForecastAdjustedV2DetailContent({
         </section>
 
         <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-          <Link href={forecastAdjustedV2Href()} className="text-[#006a56] underline">
+          <Link href={overviewHref} className="text-[#006a56] underline">
             Back to Adjusted Forecast list
           </Link>
-          {legacyHref ? (
-            <Link href={legacyHref} className="text-[#006a56] underline">
-              Open production Forecast detail
+          {companionHref ? (
+            <Link
+              href={companionHref}
+              className="text-[#006a56] underline"
+              data-testid="forecast-adjusted-v2-detail-companion-nav"
+            >
+              {isPublic
+                ? "Open Legacy Forecast detail"
+                : "Open Legacy Forecast archive"}
             </Link>
           ) : null}
         </div>

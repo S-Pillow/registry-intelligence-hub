@@ -22,6 +22,18 @@ export function decodeForecastLabelParam(param: string): string {
   }
 }
 
+/** Reserved first path segments under /forecast that are never extension labels. */
+export const FORECAST_RESERVED_SEGMENTS = [
+  "preview",
+  "adjusted",
+  "legacy",
+] as const;
+
+export function isForecastReservedSegment(segment: string): boolean {
+  const normalized = normalizeForecastLabel(segment);
+  return (FORECAST_RESERVED_SEGMENTS as readonly string[]).includes(normalized);
+}
+
 /** Overview browse/search surface. Optional model selects Historic/Modern/Blend rankings. */
 export function forecastOverviewHref(options?: {
   model?: "modern" | "historic" | "blend";
@@ -29,6 +41,15 @@ export function forecastOverviewHref(options?: {
   const model = options?.model;
   if (!model || model === "modern") return "/forecast";
   return `/forecast?model=${model}`;
+}
+
+/** Preserved Modern/Historic/Blend archive (METHOD-02B). */
+export function forecastLegacyOverviewHref(options?: {
+  model?: "modern" | "historic" | "blend";
+}): string {
+  const model = options?.model;
+  if (!model || model === "modern") return "/forecast/legacy";
+  return `/forecast/legacy?model=${model}`;
 }
 
 export function parseForecastModelParam(
@@ -39,11 +60,26 @@ export function parseForecastModelParam(
   return "modern";
 }
 
-/** Per-extension experimental forecast detail. */
+/** True when a model query explicitly requests a non-default legacy ranking tab. */
+export function isExplicitLegacyModelQuery(
+  raw: string | string[] | undefined,
+): boolean {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === "historic" || value === "blend" || value === "modern";
+}
+
+/** Per-extension experimental forecast detail (primary experience route). */
 export function forecastDetailHref(label: string): string | null {
   const normalized = normalizeForecastLabel(label);
-  if (!normalized) return null;
+  if (!normalized || isForecastReservedSegment(normalized)) return null;
   return `/forecast/${encodeForecastLabelParam(normalized)}`;
+}
+
+/** Per-extension Legacy Forecast detail (Modern/Historic/Blend archive). */
+export function forecastLegacyDetailHref(label: string): string | null {
+  const normalized = normalizeForecastLabel(label);
+  if (!normalized || isForecastReservedSegment(normalized)) return null;
+  return `/forecast/legacy/${encodeForecastLabelParam(normalized)}`;
 }
 
 /** Legacy local-preview path; redirects to overview when the gated experience is on. */
@@ -51,15 +87,15 @@ export function forecastLocalPreviewHref(): string {
   return "/forecast/preview";
 }
 
-/** Gated Experimental Adjusted Forecast V2 overview (METHOD-02A). */
+/** Gated Experimental Adjusted Forecast V2 overview (METHOD-02A development preview). */
 export function forecastAdjustedV2Href(): string {
   return "/forecast/adjusted";
 }
 
-/** Gated Experimental Adjusted Forecast V2 detail. */
+/** Gated Experimental Adjusted Forecast V2 detail (development preview). */
 export function forecastAdjustedV2DetailHref(label: string): string | null {
   const normalized = normalizeForecastLabel(label);
-  if (!normalized) return null;
+  if (!normalized || isForecastReservedSegment(normalized)) return null;
   return `/forecast/adjusted/${encodeForecastLabelParam(normalized)}`;
 }
 
@@ -72,6 +108,15 @@ export function isForecastAdjustedV2Path(pathname: string): boolean {
   return rest[0] === "adjusted";
 }
 
+export function isForecastLegacyPath(pathname: string): boolean {
+  const cleaned = pathname.replace(/\/+$/, "");
+  const parts = cleaned.split("/").filter(Boolean);
+  const idx = parts.lastIndexOf("forecast");
+  if (idx < 0) return false;
+  const rest = parts.slice(idx + 1);
+  return rest[0] === "legacy";
+}
+
 export function isForecastDetailPath(pathname: string): boolean {
   const cleaned = pathname.replace(/\/+$/, "");
   const parts = cleaned.split("/").filter(Boolean);
@@ -79,7 +124,5 @@ export function isForecastDetailPath(pathname: string): boolean {
   const idx = parts.lastIndexOf("forecast");
   if (idx < 0) return false;
   const rest = parts.slice(idx + 1);
-  return (
-    rest.length === 1 && rest[0] !== "preview" && rest[0] !== "adjusted"
-  );
+  return rest.length === 1 && !isForecastReservedSegment(rest[0]!);
 }

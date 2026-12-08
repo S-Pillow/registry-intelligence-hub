@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ForecastAdjustedV2OverviewContent } from "@/components/registry/forecast-adjusted-v2-overview-content";
 import { ForecastOverviewContent } from "@/components/registry/forecast-overview-content";
 import { RegistrationForecastContent } from "@/components/registry/registration-forecast-content";
+import { loadForecastAdjustedV2Catalog } from "@/lib/forecast-adjusted-demand-v2-server";
 import { loadForecastCatalog } from "@/lib/forecast-catalog-server";
 import { loadHubRegistryData } from "@/lib/hub-registry-data-server";
 import { loadPromotedClaimActualityState } from "@/lib/claim-actuality-server";
@@ -8,6 +11,7 @@ import {
   isForecastRealDataCatalog,
   slimForecastRealDataCatalogForOverview,
 } from "@/lib/forecast-real-data";
+import { isForecastPrimaryAdjustedV2 } from "@/lib/forecast-primary-experience";
 import { parseForecastModelParam } from "@/lib/forecast-routes";
 import {
   buildExampleForecastRows,
@@ -21,15 +25,30 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * Overview / legacy fallback.
- * When the integrated catalog gate is on but the release artifact is missing/corrupt,
- * `src/proxy.ts` returns HTTP 503 before this page renders.
+ * Primary Forecast overview.
+ * When RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2, serves Adjusted V2.
+ * Otherwise serves Modern/Historic/Blend. Explicit ?model= redirects are handled in proxy.
  */
 export default async function RegistrationForecastPage({
   searchParams,
 }: {
   searchParams: Promise<{ model?: string | string[] }>;
 }) {
+  if (isForecastPrimaryAdjustedV2()) {
+    const loaded = await loadForecastAdjustedV2Catalog({ access: "primary" });
+    if (loaded.status === "error") {
+      // Fail closed — do not silently substitute Modern/Historic/Blend.
+      notFound();
+    }
+    if (loaded.status !== "ok") notFound();
+    return (
+      <ForecastAdjustedV2OverviewContent
+        catalog={loaded.catalog}
+        presentation="public"
+      />
+    );
+  }
+
   const loaded = await loadForecastCatalog();
   if (loaded.status === "ok") {
     const model = parseForecastModelParam((await searchParams).model);
@@ -45,13 +64,12 @@ export default async function RegistrationForecastPage({
             ? "SCD real-data preview"
             : loaded.mode === "local-preview"
               ? "Local development preview"
-              : undefined // production-release / production-real-data: no preview banner
+              : undefined
         }
       />
     );
   }
 
-  // Publication/local gates disabled (or proxy already failed closed) — legacy fallback.
   const claim = await loadPromotedClaimActualityState();
   const registry = await loadHubRegistryData(claim);
   const demandEvidence = defaultUnavailableSuffixDemandEvidence();

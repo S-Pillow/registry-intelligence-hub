@@ -15,6 +15,8 @@ import {
 } from "@/lib/forecast-local-preview";
 import {
   forecastAdjustedV2DetailHref,
+  forecastDetailHref,
+  forecastLegacyOverviewHref,
   forecastOverviewHref,
 } from "@/lib/forecast-routes";
 
@@ -58,9 +60,14 @@ function toTableRows(catalog: ForecastAdjustedV2CatalogView): ForecastLocalPrevi
 
 export function ForecastAdjustedV2OverviewContent({
   catalog,
+  presentation = "preview",
 }: {
   catalog: ForecastAdjustedV2CatalogView;
+  /** preview = development gate; public = primary Forecast activation. */
+  presentation?: "preview" | "public";
 }) {
+  const isPublic = presentation === "public";
+  const detailHrefFor = isPublic ? forecastDetailHref : forecastAdjustedV2DetailHref;
   const byLabel = useMemo(
     () => new Map(catalog.strings.map((row) => [row.stringLabel, row] as const)),
     [catalog.strings],
@@ -111,10 +118,22 @@ export function ForecastAdjustedV2OverviewContent({
       <HubStandaloneChrome active="Forecast" />
 
       <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
-        <div className="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          Development-gated preview — not the production Forecast publication. Production remains
-          Modern / Historic / Blend on <code>real-data-v1</code>.
-        </div>
+        {isPublic ? (
+          <div
+            className="rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            data-testid="forecast-adjusted-v2-public-disclosure"
+          >
+            Experimental Adjusted Forecast estimates use assumed purity and external shelf-class
+            reference multipliers. They are not validated predictions, guaranteed registrations, or
+            hard market ceilings. Measured ActiveDNS matches remain separate from modeled values.
+          </div>
+        ) : (
+          <div className="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            Development-gated preview — not the production Forecast publication. Production remains
+            Modern / Historic / Blend on <code>real-data-v1</code> unless primary activation is
+            separately enabled.
+          </div>
+        )}
 
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           {catalog.title}
@@ -201,10 +220,11 @@ export function ForecastAdjustedV2OverviewContent({
             </select>
           </label>
           <Link
-            href={forecastOverviewHref()}
+            href={isPublic ? forecastLegacyOverviewHref() : forecastOverviewHref()}
             className="ml-auto text-sm font-semibold text-[#006a56] underline"
+            data-testid="forecast-adjusted-v2-companion-nav"
           >
-            Back to production Forecast
+            {isPublic ? "Open Legacy Forecast (Modern / Historic / Blend)" : "Back to production Forecast"}
           </Link>
         </div>
 
@@ -235,7 +255,7 @@ export function ForecastAdjustedV2OverviewContent({
             <tbody>
               {paged.rows.map((row) => {
                 const source = byLabel.get(row.stringLabel);
-                const href = forecastAdjustedV2DetailHref(row.stringLabel);
+                const href = detailHrefFor(row.stringLabel);
                 return (
                   <tr
                     key={row.stringLabel}

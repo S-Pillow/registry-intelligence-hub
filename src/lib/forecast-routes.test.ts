@@ -5,9 +5,14 @@ import {
   forecastAdjustedV2DetailHref,
   forecastAdjustedV2Href,
   forecastDetailHref,
+  forecastLegacyDetailHref,
+  forecastLegacyOverviewHref,
   forecastOverviewHref,
+  isExplicitLegacyModelQuery,
   isForecastAdjustedV2Path,
   isForecastDetailPath,
+  isForecastLegacyPath,
+  isForecastReservedSegment,
   normalizeForecastLabel,
 } from "@/lib/forecast-routes";
 
@@ -21,6 +26,7 @@ describe("forecast routes", () => {
     expect(forecastOverviewHref()).toBe("/forecast");
     expect(forecastDetailHref(".agt")).toBe("/forecast/agt");
     expect(forecastDetailHref("")).toBeNull();
+    expect(forecastDetailHref("legacy")).toBeNull();
     expect(decodeForecastLabelParam(encodeForecastLabelParam("xn--io0a7i"))).toBe("xn--io0a7i");
   });
 
@@ -40,5 +46,20 @@ describe("forecast routes", () => {
     expect(isForecastDetailPath("/forecast/adjusted")).toBe(false);
     expect(isForecastDetailPath("/forecast/ion")).toBe(true);
   });
-});
 
+  it("exposes Legacy Forecast archive routes without treating legacy as a label", () => {
+    expect(forecastLegacyOverviewHref()).toBe("/forecast/legacy");
+    expect(forecastLegacyOverviewHref({ model: "historic" })).toBe(
+      "/forecast/legacy?model=historic",
+    );
+    expect(forecastLegacyDetailHref("hub")).toBe("/forecast/legacy/hub");
+    expect(isForecastLegacyPath("/forecast/legacy")).toBe(true);
+    expect(isForecastLegacyPath("/tools/registry-intelligence-hub/forecast/legacy/ion")).toBe(
+      true,
+    );
+    expect(isForecastDetailPath("/forecast/legacy")).toBe(false);
+    expect(isForecastReservedSegment("legacy")).toBe(true);
+    expect(isExplicitLegacyModelQuery("historic")).toBe(true);
+    expect(isExplicitLegacyModelQuery(undefined)).toBe(false);
+  });
+});
