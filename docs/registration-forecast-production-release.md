@@ -1,9 +1,45 @@
 # Experimental registration forecast — production release record
 
 **Status:** **ACCEPTED REAL-DATA PRODUCTION RELEASE** (public forecast publication enabled).
-Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01). Adjusted V2 gated source deployed **2026-12-08 UTC** (RIH-FCAST-METHOD-02A; public V2 remains disabled).
+Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01). Adjusted V2 gated source deployed **2026-12-08 UTC** (RIH-FCAST-METHOD-02A). Public Adjusted V2 primary activated **2026-12-08 UTC** (RIH-FCAST-METHOD-02B); Legacy Forecast preserved at `/forecast/legacy`.
 
 This document is the durable release record and operational reference.
+
+## RIH-FCAST-METHOD-02B production deployment and public activation (2026-12-08 UTC)
+
+**Status:** **ACCEPTED** — PR #16 fast-forward merged; approved source deployed; Experimental Adjusted Forecast V2 activated as public primary Forecast. Modern/Historic/Blend preserved as Legacy Forecast. No forecast methodology, purity, shelf, SCD, or ActiveDNS changes.
+
+| Fact | Value |
+| --- | --- |
+| PR | [#16](https://github.com/S-Pillow/registry-intelligence-hub/pull/16) **MERGED** (fast-forward) |
+| `main` at merge / deployed source | `a874c62a59d347b9478a80fd5105b552f44d0f89` |
+| Prior production source | `dafc8c177f091ff390ebc9057d604a734bf72b42` |
+| New BUILD_ID | `9b8uGex2TeF4c5dOsnKqN` |
+| Prior BUILD_ID | `9cEGFhlhwRNiVHyOIhfAo` |
+| Pre-deploy backup | `/root/backups/rih-fcast-method-02b-pre-20261208T051848Z` |
+| Primary experience (persisted) | `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2` |
+| V2 preview env | absent / disabled (`RIH_FORECAST_ADJUSTED_V2_PREVIEW` unset; `RIH_FORECAST_LOCAL_PREVIEW=0`) |
+| Public `/forecast/adjusted` | **HTTP 404** (expected) |
+| Forecast selector / artifact | `real-data-v1` / `aaec35ef…bbb11c` unchanged |
+| Browser payload / graph / ActiveDNS | `0c33394b…a31cbd` / `1d8ba53c…f80ad` / `70d5b837…d35a1` unchanged |
+| Nginx / unrelated PM2 apps | not modified / not restarted |
+
+### Deploy sequence (Builder-observed)
+
+1. Preflight: remote `main` = `a03316f…`; PR head = `a874c62…`; CodeQL + Analyze passed; Codex re-review completed with no unresolved findings; Bugbot skipped (usage limit).
+2. Fast-forward merge PR #16 → `main` at `a874c62…`.
+3. Host backup of prior `.next` / BUILD_ID / source / forecast env evidence.
+4. Deploy detached `a874c62…` with `RIH_FORECAST_PRIMARY_EXPERIENCE=legacy`; BUILD_ID `9b8uGex2TeF4c5dOsnKqN`; pre-activation gate passed (Modern/Historic/Blend on `/forecast`, `.ace` Modern **240,225 / 649,196 / 1,614,872**, Explore `.ion`=5 / `.ent`=1, adjusted preview 404).
+5. Activate `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2`; restart only `registry-intelligence-hub`; `pm2 save`.
+
+### Accepted live verification after activation
+
+- `/forecast` **200** Adjusted V2; **1,126** selected/current; no development-preview banner; experimental / assumed-purity disclosures present
+- Middle DUM: `.hub` **32,985**, `.lab` **30,575**, `.ion` **25,358**, `.ent` **10,328**, `.age` **5,849**, `.indigenous` **24**; morph warnings on `.ion` / `.ent`
+- `/forecast/legacy` **200** Modern/Historic/Blend; `/forecast/legacy/hub` legacy detail; Middle comparison chart links remain under `/forecast/legacy/[label]`
+- `/forecast?model=modern|historic|blend` → **307** to `/forecast/legacy?model=…` (requested model preserved)
+- `/forecast/adjusted`, `/forecast/adjusted/ion`, unknown labels → **404**
+- Command Center and Explore healthy; screenshots in `docs/registration-forecast-method-02b/screenshots/prod-activation-20261208/`
 
 ## RIH-FCAST-METHOD-02A production deployment (2026-12-08 UTC)
 
@@ -100,9 +136,10 @@ Also confirmed: empty Explore order stable; region/IDN filters work; Command Cen
 
 | Fact | Value |
 | --- | --- |
-| Production source (detached) | `dafc8c177f091ff390ebc9057d604a734bf72b42` (RIH-FCAST-METHOD-02A gated Adjusted V2 source; PR #15 FF into `main`; public V2 disabled) |
+| Production source (detached) | `a874c62a59d347b9478a80fd5105b552f44d0f89` (RIH-FCAST-METHOD-02B; PR #16 FF into `main`; public primary = Adjusted V2) |
 | Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` (unchanged) |
-| Production BUILD_ID | `9cEGFhlhwRNiVHyOIhfAo` |
+| Production BUILD_ID | `9b8uGex2TeF4c5dOsnKqN` |
+| Primary experience | **`adjusted-v2`** via `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2` |
 | Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (**unchanged**) |
 | Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
 | Real-data artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json` |
@@ -111,18 +148,22 @@ Also confirmed: empty Explore order stable; region/IDN filters work; Command Cen
 | Local preview gate | Off (`RIH_FORECAST_LOCAL_PREVIEW=0`) |
 | Adjusted V2 preview gate | Off (`RIH_FORECAST_ADJUSTED_V2_PREVIEW` unset) |
 | Public overview | https://forgeforward.app/tools/registry-intelligence-hub/forecast |
+| Legacy overview | https://forgeforward.app/tools/registry-intelligence-hub/forecast/legacy |
 | PM2 application | `registry-intelligence-hub` only (Node **22.23.2**; persisted via host ecosystem + `env_file` + `pm2 save`) |
 | SCD applications snapshot | `snap-aps-2026-applications-string-confirmation-v1` (present on host) |
+| Browser payload SHA-256 | `0c33394b0e8eccfa615ba1eca532ca44eb38bfc3769e3d602d96d9eff3a31cbd` (unchanged) |
+| Application graph hash | `1d8ba53c6042e9ed13cf012b15ac1ec6b74eb2f272a548cf8c217fed8d2f80ad` (unchanged) |
 | ActiveDNS aggregate pin | `70d5b83733de86f8b9253b40f590e84fcefcecae9a72cc8495fc8aa2ce5d35a1` (seven-TLD panel incl. `.com`) |
 | Historic cohort | GA-anchored v2, **39** registries |
 
 ### Observed model coverage
 
-| Model | Availability | Strings with scenarios |
+| Surface | Availability | Notes |
 | --- | --- | --- |
-| Modern | experimental | 792 |
-| Historic | available (shared cohort benchmark) | 805 |
-| Blend | experimental | 792 |
+| Primary Adjusted V2 | public primary | 792 adjusted estimates; 22-string morphological watchlist |
+| Legacy Modern | experimental (archive) | 792 strings with scenarios |
+| Legacy Historic | available (shared cohort benchmark) | 805 |
+| Legacy Blend | experimental (archive) | 792 |
 
 Selected current strings: **1,126**.
 
@@ -150,6 +191,7 @@ Selected current strings: **1,126**.
 
 | Item | Location |
 | --- | --- |
+| METHOD-02B pre-deploy backup | `/root/backups/rih-fcast-method-02b-pre-20261208T051848Z` (`.next` + BUILD_ID + PM2 evidence; prior source `dafc8c1…` / BUILD `9cEGFhlhwRNiVHyOIhfAo`) |
 | METHOD-02A pre-deploy backup | `/root/backups/rih-fcast-method-02a-pre-20261208T032438Z` (`.next` + BUILD_ID + PM2 evidence; prior source `8aa8610…` / BUILD `MRxPyX39HY1B1U6Pa5dLY`) |
 | SEARCH-01 pre-deploy backup | `/root/backups/rih-scd-search-01-pre-20261207T112047Z` (`.next` + BUILD_ID + PM2 evidence; prior source `3b19065…` / BUILD `l9tiqzNE6eITbRBz02pCk`) |
 | UXFIX-01 pre-deploy backup | `/root/backups/rih-fcast-uxfix-01-pre-20261207T103906Z` (`.next` + BUILD_ID + PM2 evidence; prior source `ad5930c…` / BUILD `_jTAHRH7hWYcPl1xg-q39`) |

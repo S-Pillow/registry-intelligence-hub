@@ -1,6 +1,6 @@
 # RIH-FCAST-METHOD-02A — Experimental Adjusted Forecast
 
-**Status:** Source implementation / gated preview only. **Not** authorized to replace production Forecast (`real-data-v1` Modern / Historic / Blend).
+**Status:** Model methodology unchanged. Public primary Forecast activation is recorded under **RIH-FCAST-METHOD-02B** (`RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2`). Modern / Historic / Blend remain available as **Legacy Forecast** at `/forecast/legacy`. Development-only `/forecast/adjusted*` preview remains gated by `RIH_FORECAST_ADJUSTED_V2_PREVIEW`.
 
 ## What changed
 
