@@ -137,10 +137,10 @@ export function ForecastAdjustedV2DetailContent({
           </p>
           {row.legacyModern ? (
             <p className="mt-3 text-xs text-slate-600" data-testid="forecast-adjusted-v2-legacy-modern">
-              Legacy production Modern (unchanged): {bandText(row.legacyModern)}
+              Earlier Modern model (unchanged): {bandText(row.legacyModern)}
             </p>
           ) : (
-            <p className="mt-3 text-xs text-slate-600">Legacy production Modern scenarios unavailable.</p>
+            <p className="mt-3 text-xs text-slate-600">Earlier Modern model scenarios unavailable.</p>
           )}
         </section>
 

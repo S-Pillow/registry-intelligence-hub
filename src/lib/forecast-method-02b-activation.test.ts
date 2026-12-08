@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildAdjustedDemandV2Catalog } from "@/lib/forecast-adjusted-demand-v2";
@@ -10,6 +10,9 @@ import { loadForecastRealDataCatalog } from "@/lib/forecast-real-data-server";
 
 const EXPECTED_ARTIFACT_SHA =
   "aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c";
+
+const REAL_DATA_ARTIFACT_RELATIVE =
+  ".data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json";
 
 describe("METHOD-02B activation selectors and numerical regression", () => {
   it("keeps development preview independent from primary activation", () => {
@@ -31,6 +34,12 @@ describe("METHOD-02B activation selectors and numerical regression", () => {
   });
 
   it("loads V2 via primary access without enabling the preview flag", async () => {
+    const artifactPath = join(process.cwd(), REAL_DATA_ARTIFACT_RELATIVE);
+    expect(existsSync(artifactPath)).toBe(true);
+    expect(createHash("sha256").update(readFileSync(artifactPath)).digest("hex")).toBe(
+      EXPECTED_ARTIFACT_SHA,
+    );
+
     const env = {
       NODE_ENV: "production",
       RIH_FORECAST_PUBLICATION_ENABLED: "1",
@@ -51,12 +60,10 @@ describe("METHOD-02B activation selectors and numerical regression", () => {
       env,
       cwd: process.cwd(),
     });
-    // May be ok or error depending on local publication artifact presence.
-    expect(["ok", "error"]).toContain(primary.status);
-    if (primary.status === "ok") {
-      expect(primary.catalog.applicationCoverageSelectedCurrent).toBe(1126);
-      expect(primary.catalog.title).toBe("Experimental Adjusted Forecast");
-    }
+    expect(primary.status).toBe("ok");
+    if (primary.status !== "ok") return;
+    expect(primary.catalog.applicationCoverageSelectedCurrent).toBe(1126);
+    expect(primary.catalog.title).toBe("Experimental Adjusted Forecast");
   });
 
   it("preserves METHOD-02A middle DUM values and closed-brand withhold", async () => {
