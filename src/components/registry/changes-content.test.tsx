@@ -62,17 +62,15 @@ describe("Changes surface", () => {
     expect(screen.queryByTestId("cc-recent-changes-top")).not.toBeInTheDocument();
   });
 
-  it("primary nav includes Changes and excludes Compare/Saved/Briefings/Data Health", () => {
+  it("primary nav excludes Changes while retaining Forecast and excluding Compare/Saved/Briefings/Data Health", () => {
     render(<CommandCenter presentation="rehearsal" changeFeed={{ initialized: false }} />);
     const nav = screen.getByTestId("hub-primary-nav");
-    expect(within(nav).getByRole("link", { name: "Changes" })).toHaveAttribute(
-      "href",
-      "/changes?presentation=rehearsal",
-    );
+    expect(within(nav).queryByRole("link", { name: "Changes" })).not.toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Command Center" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Explore" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Competitive Landscape" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Contention" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Forecast" })).toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "Compare" })).not.toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "Saved" })).not.toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "Briefings" })).not.toBeInTheDocument();

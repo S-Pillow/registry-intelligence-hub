@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { HubStandaloneChrome } from "@/components/registry/hub-standalone-chrome";
+import { ForecastCalculationFlow } from "@/components/registry/forecast-calculation-flow";
+import { ForecastScenarioRange } from "@/components/registry/forecast-scenario-range";
 import type {
   ForecastAdjustedV2CatalogView,
   ForecastAdjustedV2Row,
@@ -12,6 +14,7 @@ import {
   forecastOverviewHref,
 } from "@/lib/forecast-routes";
 import { isDecemberRealDataV2Evidence } from "@/lib/forecast-real-data-v2-release";
+import "@/components/registry/forecast-vi02.css";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -43,7 +46,10 @@ export function ForecastAdjustedV2DetailContent({
     : forecastLegacyOverviewHref();
 
   return (
-    <div className="min-h-screen bg-[#f4f7f8]" data-testid="forecast-adjusted-v2-detail">
+    <div
+      className="forecast-vi02-root min-h-screen"
+      data-testid="forecast-adjusted-v2-detail"
+    >
       <HubStandaloneChrome
         active="Forecast"
         breadcrumb={
@@ -53,24 +59,24 @@ export function ForecastAdjustedV2DetailContent({
         }
       />
 
-      <main className="mx-auto max-w-[960px] px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6">
         {isPublic ? (
           <div
-            className="rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
             data-testid="forecast-adjusted-v2-public-disclosure"
           >
             {catalog.title} — planning assumptions, not a validated prediction. Assumed purity is
             provisional; measured matches remain separate from modeled estimates.
           </div>
         ) : (
-          <div className="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             {catalog.title} preview — planning assumptions, not a validated prediction.
           </div>
         )}
 
         {showDecemberCoverage ? (
           <div
-            className="mt-3 rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            className="mt-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
             data-testid="forecast-december-source-coverage"
           >
             <p className="font-bold">Source coverage update — December 2026</p>
@@ -90,11 +96,11 @@ export function ForecastAdjustedV2DetailContent({
           </div>
         ) : null}
 
-        <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
+        <p className="mt-6 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           Proposed extension
         </p>
         <h1
-          className="mt-2 text-3xl font-bold tracking-tight text-slate-950"
+          className="mt-2 font-[family-name:var(--font-forecast-display)] text-4xl font-semibold tracking-tight text-slate-950"
           data-testid="forecast-adjusted-v2-detail-heading"
         >
           {row.extension}
@@ -107,7 +113,7 @@ export function ForecastAdjustedV2DetailContent({
 
         {row.morphologicalRisk ? (
           <div
-            className="mt-4 rounded border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            className="mt-4 rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
             data-testid="forecast-adjusted-v2-morph-warning"
           >
             <p className="font-bold">Morphological-risk watchlist</p>
@@ -120,50 +126,19 @@ export function ForecastAdjustedV2DetailContent({
           </div>
         ) : null}
 
-        <section className="mt-5 grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-2">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Raw observed domain matches
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {formatCount(row.measuredDomainCount)}
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              {showDecemberCoverage
-                ? "Measured ActiveDNS evidence from the December 7, 2026 snapshot."
-                : "Measured ActiveDNS evidence from the selected publication release."}
-            </p>
+        <div className="mt-6 space-y-6">
+          <ForecastCalculationFlow row={row} />
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 sm:px-7">
+            <ForecastScenarioRange
+              scenarios={row.estimatedDum}
+              measuredDomainCount={row.measuredDomainCount}
+              extension={row.extension}
+              snapshotDate={catalog.snapshotDate}
+            />
           </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Assumed purity profile
-            </p>
-            <p className="mt-1 text-lg font-bold text-slate-950">{row.purityProfileLabel}</p>
-            <p className="mt-1 text-xs text-slate-600">
-              {Math.round(row.purityRates.low * 100)}% / {Math.round(row.purityRates.middle * 100)}% /{" "}
-              {Math.round(row.purityRates.high * 100)}% · {row.purityClassification.replace("_", " ")}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Adjusted demand L/M/H
-            </p>
-            <p className="mt-1 text-lg font-bold tabular-nums">{bandText(row.adjustedDemand)}</p>
-            <p className="mt-1 text-xs text-slate-600">Raw matches × assumed purity.</p>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Estimated ~4-year DUM L/M/H
-            </p>
-            <p className="mt-1 text-lg font-bold tabular-nums">{bandText(row.estimatedDum)}</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Ordinary shelf distribution · Toyroom {catalog.shelfMultipliers.low} /{" "}
-              {catalog.shelfMultipliers.middle} / {catalog.shelfMultipliers.high}
-            </p>
-          </div>
-        </section>
+        </div>
 
-        <section className="mt-5 rounded border border-slate-200 bg-white p-4">
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
           <h2 className="text-sm font-bold text-slate-950">Historical benchmark (context only)</h2>
           <p className="mt-2 text-lg font-semibold tabular-nums text-slate-950">
             {bandText(row.historicBenchmark)}
@@ -180,14 +155,14 @@ export function ForecastAdjustedV2DetailContent({
           )}
         </section>
 
-        <section className="mt-5 rounded border border-slate-200 bg-white p-4">
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
           <h2 className="text-sm font-bold text-slate-950">Calculation</h2>
           <p className="mt-2 text-sm text-slate-700" data-testid="forecast-adjusted-v2-explanation">
             {row.calculationExplanation}
           </p>
         </section>
 
-        <section className="mt-5 rounded border border-slate-200 bg-white p-4">
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
           <h2 className="text-sm font-bold text-slate-950">Applications</h2>
           <ul className="mt-2 space-y-1 text-sm text-slate-700">
             {row.applicantLegalNames.map((name, index) => (

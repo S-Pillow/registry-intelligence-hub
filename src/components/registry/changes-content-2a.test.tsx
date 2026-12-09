@@ -142,9 +142,9 @@ describe("CHANGE-INTEL-2A Changes UI", () => {
     expect(top).not.toMatch(/RSP research/i);
   });
 
-  it("primary nav still includes Changes", () => {
+  it("primary nav no longer includes Changes (VI-02); /changes remains deep-linked from CC", () => {
     render(<CommandCenter presentation="rehearsal" changeFeed={{ initialized: false }} />);
     const nav = screen.getByTestId("hub-primary-nav");
-    expect(within(nav).getByRole("link", { name: "Changes" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "Changes" })).not.toBeInTheDocument();
   });
 });

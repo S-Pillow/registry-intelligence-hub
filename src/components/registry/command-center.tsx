@@ -19,7 +19,6 @@ import {
   GitCompareArrows,
   Info,
   Layers3,
-  Menu,
   Pencil,
   Plus,
   Search,
@@ -174,10 +173,7 @@ import { ActiveSourceFailClosed } from "@/components/registry/active-source-fail
 import { ExploreContentV2 } from "@/components/registry/explore-content-v2";
 import { CommandCenterOrientationV2 } from "@/components/registry/command-center-orientation-v2";
 import { hubPath } from "@/lib/hub-paths";
-import {
-  HUB_DATA_METHODOLOGY_HREF as DATA_METHODOLOGY_HREF,
-  HUB_PRIMARY_NAV_ITEMS as primaryNavItems,
-} from "@/lib/hub-primary-nav";
+import { HubAppChrome } from "@/components/registry/hub-app-chrome";
 import { shouldRenderHistoricalExploreSurface } from "@/lib/explore-dataset-routing";
 import {
   EXPLORE_DEFAULT_PAGE_SIZE,
@@ -232,9 +228,8 @@ function hubNavActiveLabel(view: HubView): string {
   if (view === "competitive-landscape") return "Competitive Landscape";
   if (view === "market") return "Registry Market";
   if (view === "contention") return "Contention";
-  if (view === "changes") return "Changes";
   if (view === "command") return "Command Center";
-  // Direct gated/operator routes: no primary-nav highlight.
+  // Changes and gated/operator routes: no primary-nav highlight.
   return "";
 }
 
@@ -281,77 +276,18 @@ function briefingAudienceForLens(lens: string): { audience: "executive" | "comme
   return { audience: "executive", emphasis: "all" };
 }
 
-function ShellHeader({ presentation }: { presentation: ProductPresentation }) {
-  const homeHref = presentationHref("/", presentation);
+function ShellHeader({
+  presentation,
+  active = "",
+}: {
+  presentation: ProductPresentation;
+  active?: string;
+}) {
   return (
-    <header className="border-b border-white/10 bg-[#101923] text-white">
-      <div className="mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-8">
-          <Link href={homeHref} className="font-mono text-sm font-semibold tracking-[0.2em]">
-            FORGE<span className="text-[#72dfb4]">/</span>FORWARD
-          </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
-            <Link href={homeHref} className="hover:text-white">Home</Link>
-            <a href="https://forgeforward.app/tools" className="border-b border-[#72dfb4] py-5 text-white">Tools</a>
-          </nav>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Sheet>
-            <SheetTrigger className="inline-flex size-8 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72dfb4] md:hidden" aria-label="Open navigation">
-              <Menu />
-            </SheetTrigger>
-            <SheetContent side="right" className="w-[85%] bg-white">
-              <SheetHeader className="border-b">
-                <SheetTitle>ForgeForward</SheetTitle>
-                <SheetDescription>Navigation and Hub sections</SheetDescription>
-              </SheetHeader>
-              <nav aria-label="Mobile navigation" className="space-y-1 px-4">
-                <Link href={homeHref} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100">Home</Link>
-                <a href="https://forgeforward.app/tools" className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100">Tools</a>
-                <div className="my-3 border-t" />
-                {primaryNavItems.map((item) => (
-                  <Link key={item.label} href={presentationHref(item.href, presentation)} className="flex items-center justify-between rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#006a56]">{item.label}</Link>
-                ))}
-                <Link href={presentationHref(DATA_METHODOLOGY_HREF, presentation)} className="block rounded-lg px-3 py-3 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800">
-                  Data &amp; methodology
-                </Link>
-              </nav>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function HubNav({ active = "Command Center", presentation }: { active?: string; presentation: ProductPresentation }) {
-  return (
-    <div className="border-b bg-white" data-testid="hub-primary-nav">
-      <div className="mx-auto flex max-w-[1480px] flex-wrap items-end justify-between gap-2 px-2 sm:px-6">
-        <nav
-          aria-label="Hub business navigation"
-          className="grid flex-1 grid-cols-2 gap-x-0 sm:flex sm:items-center sm:gap-1 sm:overflow-x-auto md:grid-cols-3 lg:flex"
-        >
-          {primaryNavItems.map((item) => (
-            <Link
-              key={item.label}
-              href={presentationHref(item.href, presentation)}
-              aria-current={active === item.label ? "page" : undefined}
-              className={`border-b-2 px-2 py-2.5 text-center text-xs font-semibold leading-tight sm:shrink-0 sm:px-3 sm:py-3 sm:text-left sm:text-sm ${active === item.label ? "border-[#007d65] text-[#006a56]" : "border-transparent text-slate-600 hover:text-slate-950"}`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <Link
-          href={presentationHref(DATA_METHODOLOGY_HREF, presentation)}
-          className="mb-2 shrink-0 px-2 text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline sm:mb-2.5 sm:px-1"
-          data-testid="data-methodology-link"
-        >
-          Data &amp; methodology
-        </Link>
-      </div>
-    </div>
+    <HubAppChrome
+      presentation={presentation}
+      active={(active as "" | undefined) ?? ""}
+    />
   );
 }
 
@@ -2310,8 +2246,7 @@ function CommandCenterFailClosedShell({
   if (view === "market") {
     return (
       <div className="min-h-screen bg-[#f4f7f6] text-slate-900">
-        <ShellHeader presentation={presentation} />
-        <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
+        <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
         <MarketBaselineContent
           overview={marketOverview}
           detail={marketDetail}
@@ -2323,7 +2258,7 @@ function CommandCenterFailClosedShell({
   }
   return (
     <div className="min-h-screen bg-[#f4f7f6] text-slate-900">
-      <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
+      <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
       <main
         className={`mx-auto px-4 py-8 ${
           view === "competitive-landscape" || view === "contention" ? "max-w-[1480px]" : "max-w-6xl"
@@ -2403,9 +2338,8 @@ function CommandCenterActiveV2({
   if (view === "market") {
     return (
       <div className="min-h-screen bg-[#f4f7f6] text-slate-900" data-testid="command-center-active-v2">
-        <ShellHeader presentation={presentation} />
+        <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
         <PresentationModeBanner presentation={presentation} promoted />
-        <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
         <MarketBaselineContent
           overview={marketOverview}
           detail={marketDetail}
@@ -2418,7 +2352,8 @@ function CommandCenterActiveV2({
 
   return (
     <div className="min-h-screen bg-[#f4f7f6] text-slate-900" data-testid="command-center-active-v2">
-      <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
+      <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
+      <PresentationModeBanner presentation={presentation} promoted />
       <main
         className={`mx-auto px-4 py-8 ${
           view === "competitive-landscape" || view === "contention" ? "max-w-[1480px]" : "max-w-6xl"
@@ -2714,9 +2649,8 @@ function CommandCenterV1({
   if (view === "market") {
     return (
       <div className="min-h-screen bg-[#f4f6f8] pb-28 text-slate-950">
-        <ShellHeader presentation={presentation} />
+        <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
         <PresentationModeBanner presentation={presentation} promoted={publicationIsPromoted} />
-        <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
         <MarketBaselineContent
           overview={marketOverview}
           detail={marketDetail}
@@ -2730,9 +2664,8 @@ function CommandCenterV1({
   return (
     <InvestigationContext.Provider value={controls}>
     <div className="min-h-screen bg-[#f4f6f8] pb-28 text-slate-950">
-      <ShellHeader presentation={presentation} />
+      <ShellHeader presentation={presentation} active={hubNavActiveLabel(view)} />
       <PresentationModeBanner presentation={presentation} promoted={publicationIsPromoted} />
-      <HubNav presentation={presentation} active={hubNavActiveLabel(view)} />
       {view === "explore" ? <ExploreContent state={state} initial={exploreParams} presentation={presentation} /> : view === "changes" ? (
         <main className="mx-auto max-w-6xl px-4 py-8">
           <ChangesContent feed={changeFeed ?? { initialized: false }} />

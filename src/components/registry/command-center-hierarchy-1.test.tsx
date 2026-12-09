@@ -220,7 +220,7 @@ describe("COMMAND-CENTER-HIERARCHY-1", () => {
       "/competitive-landscape",
     );
     expect(screen.getByTestId("cc-v2-explore-applications-cta")).toHaveAttribute("href", "/explore");
-    expect(screen.getByTestId("cc-v2-search-records-cta")).toHaveAttribute("href", "/explore");
+    expect(screen.queryByTestId("cc-v2-search-records-cta")).not.toBeInTheDocument();
     expect(screen.getByTestId("cc-v2-contention-cta")).toHaveAttribute("href", "/contention");
   });
 });

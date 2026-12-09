@@ -64,9 +64,33 @@ Shared assessment: `src/change-intel/freshness.ts`.
 
 **Stale threshold:** `CHANGE_INTEL_STALE_AFTER_MS = 36 hours` (daily ~13:15 UTC schedule + grace). Documented in `src/change-intel/types.ts` and `docs/change-intelligence.md`. Staleness alone does **not** imply execution failure.
 
+## VI-01B-D operational acceptance (2026-12-09 UTC)
+
+**Status:** **ACCEPTED** — production Change Intelligence trust correction deployed and monitoring restored.
+
+| Fact | Value |
+| --- | --- |
+| Deployed source SHA | `959247a924a1dd4939b950f633d454ab5098be43` |
+| BUILD_ID | `45ctIUexbbcBVTiYBhHgG` |
+| Prior production SHA | `ad5d3962a579e97f46b3f106f45677c10812760a` |
+| Pre-deploy backup | `/root/backups/rih-vi-01b-d-pre-20261209T103953Z` |
+| Authorized identity | `/etc/rih/change-intel-authorized-release.json` (outside checkout; root `0644`) |
+| Ops scripts | `/usr/local/sbin/rih-change-intel-{prod-integrity,record-attempt,refresh}` root `0755` |
+| Refresh | `systemctl start rih-change-intel-refresh.service` → `Result=success` |
+| Last successful check | `2026-12-09T10:42:20.083Z` (was `2026-11-25T13:19:50.399Z`) |
+| Observation | `obs-2026-12-09T10-42-20-083Z-689cd481c208` · 69 meaningful application changes |
+| Timer | `rih-change-intel-refresh.timer` enabled + active (daily ~13:15 UTC) |
+
+**Required on future deployments:** after moving `/root/registry_hub` to a new approved detached SHA, re-run `install-authorized-release-identity.sh --approved-sha <new-sha> …`. Integrity fails closed without that ops identity update.
+
+**Carryforward notes (not resolved in VI-01B-D / VI-02):**
+
+- Disk utilization was ~94% / ~6 GiB free during deploy — monitor before large builds or backups.
+- Systemd unit still references `file:///root/registry_hub/deploy/PRODUCTION_GIT.md`, which is absent from the tree (pre-existing documentation gap).
+
 ## Installation (production — separate authorization)
 
-Not performed by VI-01B. After merge/deploy of application code that includes the CLI `record-attempt` command and freshness UI:
+Performed in **VI-01B-D**. Retained procedure for future authorized deploys:
 
 1. Deploy application revision to `/root/registry_hub` as a clean detached checkout at the approved SHA.
 2. Install scripts (root-owned, mode `0755`):

@@ -583,14 +583,6 @@ function IntelligenceSections({
             Explore applications
           </Link>
           <Link
-            href={drilldown.searchRecordsHref}
-            className="text-sm font-semibold text-slate-700 underline-offset-2 hover:underline"
-            data-testid="cc-v2-search-records-cta"
-            data-cta-priority="secondary"
-          >
-            Search records
-          </Link>
-          <Link
             href={drilldown.exploreContentionHref}
             className="text-sm font-semibold text-slate-700 underline-offset-2 hover:underline"
             data-testid="cc-v2-contention-cta"

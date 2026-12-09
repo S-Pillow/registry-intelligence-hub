@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { CircleAlert, Database, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -406,6 +407,17 @@ export function DataHealthContent({
         <h2 id="change-intel-heading" className="mb-4 text-lg font-semibold">
           Change Intelligence (technical)
         </h2>
+        <p className="mb-3 text-sm text-slate-700">
+          Review the latest public-source observation on{" "}
+          <Link
+            href="/changes"
+            className="font-semibold text-[#006a56] underline underline-offset-2"
+            data-testid="data-health-view-changes-link"
+          >
+            Changes
+          </Link>
+          .
+        </p>
         <Card>
           <CardContent className="space-y-3 pt-6 text-sm text-slate-700">
             <dl className="grid gap-3 sm:grid-cols-2">

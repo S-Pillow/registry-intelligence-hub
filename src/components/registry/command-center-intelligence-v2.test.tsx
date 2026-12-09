@@ -385,10 +385,7 @@ describe("Command Center intelligence-first 2.x IA", () => {
       "data-cta-priority",
       "secondary",
     );
-    expect(screen.getByTestId("cc-v2-search-records-cta")).toHaveAttribute(
-      "data-cta-priority",
-      "secondary",
-    );
+    expect(screen.queryByTestId("cc-v2-search-records-cta")).not.toBeInTheDocument();
     expect(screen.getByTestId("cc-v2-contention-cta")).toHaveAttribute(
       "data-cta-priority",
       "secondary",

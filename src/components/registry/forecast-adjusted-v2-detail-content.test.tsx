@@ -72,8 +72,9 @@ describe("ForecastAdjustedV2DetailContent", () => {
   it("labels measured evidence separately from modeled assumptions", () => {
     render(<ForecastAdjustedV2DetailContent catalog={catalog} row={row} />);
     expect(screen.getByTestId("forecast-adjusted-v2-detail-heading")).toHaveTextContent(".ion");
-    expect(screen.getByText(/Raw observed domain matches/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Assumed purity profile/i).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("forecast-calculation-flow")).toHaveTextContent(/Observed input/i);
+    expect(screen.getByTestId("forecast-calculation-flow")).toHaveTextContent(/Assumed relevance/i);
+    expect(screen.getByTestId("forecast-scenario-range")).toBeInTheDocument();
     expect(screen.getByTestId("forecast-adjusted-v2-morph-warning")).toHaveTextContent(
       /Morphological-risk watchlist/i,
     );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
 import { ForecastAvailabilityProvider } from "@/components/registry/forecast-availability-provider";
 import { HubClaimActualityProvider } from "@/components/registry/hub-claim-actuality-provider";
 import { HubHistorical2012Provider } from "@/components/registry/hub-historical-2012-provider";
@@ -34,6 +34,13 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+/** Editorial display face for Forecast research surfaces (VI-02). */
+const forecastDisplay = Source_Serif_4({
+  variable: "--font-forecast-display",
+  subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -94,7 +101,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${forecastDisplay.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <HubClaimActualityProvider claimActualityState={claimActualityAssertedForBrowser(configuredClaimActuality, registryData)}>
