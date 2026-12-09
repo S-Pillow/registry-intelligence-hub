@@ -426,14 +426,10 @@ export function isDecemberRealDataV2Evidence(input: {
   snapshotDate?: string;
   measuredDemandSourceId?: string;
 }): boolean {
-  if (input.snapshotDate !== FORECAST_REAL_DATA_V2_SNAPSHOT_DATE) return false;
-  if (
-    FORECAST_REAL_DATA_V2_MEASURED_FIXTURE_EXPECTED_SHA256.startsWith("PLACEHOLDER")
-  ) {
-    return true;
-  }
-  if (!input.measuredDemandSourceId) return true;
-  return input.measuredDemandSourceId === FORECAST_REAL_DATA_V2_MEASURED_FIXTURE_EXPECTED_SHA256;
+  return (
+    input.snapshotDate === FORECAST_REAL_DATA_V2_SNAPSHOT_DATE &&
+    input.measuredDemandSourceId === FORECAST_REAL_DATA_V2_MEASURED_FIXTURE_EXPECTED_SHA256
+  );
 }
 
 export function isForecastRealDataV2ReleaseArtifact(

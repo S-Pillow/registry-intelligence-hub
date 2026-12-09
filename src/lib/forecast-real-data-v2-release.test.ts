@@ -106,6 +106,30 @@ describe("RIH-FCAST-DATA-04 real-data-v2 release", () => {
     ).toContain("experimental-registration-forecast-real-data-v2.json");
   });
 
+  it("preserves the selected v1 artifact for Legacy routes", async () => {
+    const legacy = await loadForecastLegacyArchiveCatalog({
+      cwd: process.cwd(),
+      env: publicationEnv({
+        RIH_FORECAST_PUBLICATION_RELEASE: "v1",
+        RIH_FORECAST_PUBLICATION_PATH: DECEMBER_FIXTURE_ARTIFACT,
+      }),
+    });
+    expect(legacy).toEqual({
+      status: "error",
+      reason: "Forecast release artifact SHA-256 mismatch",
+    });
+  });
+
+  it("requires the pinned December aggregate identity for coverage copy", () => {
+    expect(isDecemberRealDataV2Evidence({ snapshotDate: "2026-12-07" })).toBe(false);
+    expect(
+      isDecemberRealDataV2Evidence({
+        snapshotDate: "2026-12-07",
+        measuredDemandSourceId: "unrecognized",
+      }),
+    ).toBe(false);
+  });
+
   it("pins compact fixture and release artifact SHA identities", async () => {
     const compact = await readFile(
       path.resolve(process.cwd(), FORECAST_REAL_DATA_V2_MEASURED_FIXTURE_RELATIVE_PATH),

@@ -370,6 +370,12 @@ export async function loadForecastLegacyArchiveCatalog(options?: {
     return { status: "disabled" };
   }
 
+  // The archive is special only when December is selected. Other selectors
+  // keep the catalog their Legacy routes used before the December release.
+  if (parseForecastPublicationReleaseSelector(env) !== "real-data-v2") {
+    return loadForecastCatalog({ cwd, env });
+  }
+
   const artifactPath = path.resolve(cwd, FORECAST_REAL_DATA_RELEASE_PRODUCTION_RELATIVE_PATH);
   let raw: Buffer;
   try {

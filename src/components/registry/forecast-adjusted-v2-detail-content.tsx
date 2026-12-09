@@ -11,10 +11,7 @@ import {
   forecastLegacyOverviewHref,
   forecastOverviewHref,
 } from "@/lib/forecast-routes";
-import {
-  FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE,
-  isDecemberRealDataV2Evidence,
-} from "@/lib/forecast-real-data-v2-release";
+import { isDecemberRealDataV2Evidence } from "@/lib/forecast-real-data-v2-release";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -78,10 +75,18 @@ export function ForecastAdjustedV2DetailContent({
           >
             <p className="font-bold">Source coverage update — December 2026</p>
             <p className="mt-1">
-              This forecast uses the December 7, 2026 ActiveDNS snapshot. Expanded observation
-              coverage should not be read as equivalent growth in registration demand.
+              This forecast uses the December 7, 2026 ActiveDNS snapshot, covering approximately
+              138.8 million observed domains across seven reference TLDs, compared with 89.8
+              million in November. Changes in estimated registrations reflect expanded observation
+              coverage and should not be read as equivalent growth in registration demand. The
+              forecasting methodology and planning assumptions remain unchanged.
             </p>
-            <p className="sr-only">{FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE}</p>
+            <p className="mt-1 text-xs text-slate-600">
+              Source: ActiveDNS —{" "}
+              <a className="underline" href="https://activedns.net/" rel="noreferrer" target="_blank">
+                https://activedns.net/
+              </a>
+            </p>
           </div>
         ) : null}
 
