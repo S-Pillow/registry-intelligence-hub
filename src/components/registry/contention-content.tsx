@@ -27,6 +27,7 @@ import { organizationProfileHref } from "@/lib/organization-intelligence";
 import { ContentionDistributionPanel } from "@/components/registry/contention-distribution";
 import { OrganizationConcentrationContentionPanel } from "@/components/registry/organization-concentration-panel";
 import { OrganizationContentionPairsPanel } from "@/components/registry/organization-contention-pairs-panel";
+import { ContentionVisualPanels } from "@/components/registry/contention-visual-panels";
 import type { OrganizationConcentrationModel } from "@/lib/organization-concentration";
 import type { OrganizationContentionPairModel } from "@/lib/organization-contention-pairs";
 import { ForecastLink } from "@/components/registry/forecast-link";
@@ -340,14 +341,28 @@ export function ContentionContent({
 
   return (
     <main className="mx-auto max-w-[1480px] px-4 py-8" data-testid="contention-page">
-      <header className="max-w-3xl">
+      <ContentionVisualPanels
+        intel={intel}
+        setUniverse={filtered}
+        selectedSet={selected}
+        onSelectSet={(setId) => {
+          setSelectedSetId(setId);
+          syncUrl({ set: setId });
+        }}
+      />
+
+      <header className="mt-8 max-w-3xl">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Contention</p>
         <h1 className="mt-2 text-2xl font-bold text-slate-950" data-testid="contention-heading">
           2026 contention landscape
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-700">
           Explore official initial contention sets, see where GoDaddy&apos;s Applications are involved, and investigate
-          the Applicants sharing those sets.
+          the Applicants sharing those sets.{" "}
+          <Link href="/godaddy" className="font-semibold text-[#006a56] underline">
+            GoDaddy Portfolio
+          </Link>
+          .
         </p>
         <p className="mt-2 text-xs leading-5 text-slate-600" data-testid="contention-initial-disclosure">
           These are ICANN&apos;s current initial contention memberships and may change as the program progresses.

@@ -248,7 +248,9 @@ describe("CompetitiveLandscapeContent", () => {
     expect(screen.getByTestId("visible-participant-count")).toHaveTextContent("Showing 5 / 5");
     expect(screen.getByTestId("returning-badge")).toHaveTextContent(/Returning/);
     expect(screen.queryByText(/new participant/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Unresolved Applicant GmbH")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("participant-table")).getByText("Unresolved Applicant GmbH"),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/Not yet resolved/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Not resolved$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Not confirmed$/i)).not.toBeInTheDocument();

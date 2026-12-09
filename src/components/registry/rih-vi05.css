@@ -1,0 +1,56 @@
+/* VI-05 shared analytical surface tokens — Market / Competitive / Contention */
+
+.rih-vi05 {
+  --vi05-ink: #0c2233;
+  --vi05-teal: #007d65;
+  --vi05-mint: #9ef0d2;
+  --vi05-slate: #64748b;
+  --vi05-panel: #ffffff;
+  --vi05-field: #f4f7f6;
+  --font-vi05-display: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --font-vi05-metric: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.rih-vi05-display {
+  font-family: var(--font-vi05-display);
+}
+
+.rih-vi05-metric {
+  font-family: var(--font-vi05-metric);
+  font-variant-numeric: tabular-nums;
+}
+
+.rih-vi05-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse 70% 80% at 90% 10%, rgba(158, 240, 210, 0.18), transparent 55%),
+    linear-gradient(135deg, #07141f 0%, #0c2233 48%, #0a3d36 100%);
+  color: #fff;
+}
+
+.rih-vi05-bar {
+  transform-origin: left center;
+  transition: transform 480ms ease;
+}
+
+.rih-vi05[data-motion="pending"] .rih-vi05-bar {
+  transform: scaleX(0.04);
+}
+
+.rih-vi05[data-motion="ready"] .rih-vi05-bar {
+  transform: scaleX(1);
+}
+
+.rih-vi05-point {
+  transition: r 180ms ease, opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rih-vi05-bar,
+  .rih-vi05-point {
+    transition: none !important;
+    transform: none !important;
+  }
+}

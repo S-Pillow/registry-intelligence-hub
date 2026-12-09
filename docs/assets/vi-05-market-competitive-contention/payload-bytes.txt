@@ -1,0 +1,8 @@
+SSR HTML byte sizes (local next start :43158 with SCD claim + payload env):
+9794081	/
+2883257	/market
+3231778	/competitive-landscape
+2187439	/contention
+1992210	/market/com
+2070542	/godaddy
+Note: Command Center unchanged by VI-05; Market/Competitive/Contention remain large due to existing hub document embedding, not new duplicate serialization of visual VMs.

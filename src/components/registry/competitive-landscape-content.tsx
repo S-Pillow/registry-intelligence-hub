@@ -34,6 +34,7 @@ import {
 import { CompareAddButton, CompareTrayFloating } from "@/components/registry/compare-add-button";
 import { OrganizationConcentrationLandscapePanel } from "@/components/registry/organization-concentration-panel";
 import { OrganizationContentionPairsLandscapeTeaser } from "@/components/registry/organization-contention-pairs-panel";
+import { CompetitiveVisualPanels } from "@/components/registry/competitive-visual-panels";
 import type { OrganizationConcentrationModel } from "@/lib/organization-concentration";
 import type { OrganizationContentionPairModel } from "@/lib/organization-contention-pairs";
 
@@ -143,6 +144,13 @@ export function CompetitiveLandscapeContent({
 
   return (
     <div className="space-y-8" data-testid="competitive-landscape">
+      <CompetitiveVisualPanels
+        document={document}
+        intelligence={intelligence}
+        organizationConcentration={organizationConcentration}
+        organizationContentionPairs={organizationContentionPairs}
+      />
+
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Competitive Landscape</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Applicant competitive intelligence</h1>
@@ -153,6 +161,10 @@ export function CompetitiveLandscapeContent({
           not selected-RSP facts.{" "}
           <Link href="/data-health" className="font-semibold text-[#006a56] underline">
             Data &amp; methodology
+          </Link>
+          .{" "}
+          <Link href="/godaddy" className="font-semibold text-[#006a56] underline">
+            GoDaddy Portfolio
           </Link>
           .
         </p>

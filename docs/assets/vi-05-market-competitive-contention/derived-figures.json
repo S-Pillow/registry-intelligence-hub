@@ -1,0 +1,16 @@
+{
+  "marketTotal": {
+    "total": "263,857,618",
+    "takeaway": "Top five TLDs account for 80.4% of 263,857,618 represented reported domains; top ten 87.5%.",
+    "period": "REGISTRY MARKET RESEARCH\n\nWhere is reported registration volume concentrated?\n\nPeriod-specific ICANN Monthly Registry Reports — not a live market feed. Missing reports are unavailable, not zero domains.\n\nREPORTING PERIOD\nJune 2026\nREPORTS AVAILABLE / MISSING\n1,113 / 206\nREPRESENTED REPORTED DOMAINS\n263,857,618"
+  },
+  "competitive": {
+    "concentration": "Top five Applicants: 30.4% · Top ten: 39.7% · HHI: 261.47 across 480 Applicants / 1,614 applications.",
+    "focus": "Registry Services, LLC (GoDaddy focal): 77 apps · 56 in official initial contention (72.7%)."
+  },
+  "contention": {
+    "setCount": "226",
+    "intensity": "Median 3 apps/set · mean 3.12 · two-application sets 48.2% · five-or-more 15.9%.",
+    "hero": "CONTENTION RESEARCH\n\nHow intense is official initial competition?\n\nOfficial initial contention memberships — distinct from String Confirmation evidence and later Change Intelligence observations. Snapshot snap-aps-2026-applications-string-confirmation-v1 · contention snap-aps-2026-contention-string-confirmation-v1 · observed 2026-11-19.\n\nOFFICIAL SETS\n226\nJOINED MEMBERSHIPS\n705\nDISTINCT APPS / APPLICANTS\n705 / 130\nGODADDY SET FOOTPRINT\n56\nLARGEST SET\n12 apps"
+  }
+}

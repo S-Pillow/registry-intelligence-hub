@@ -13,6 +13,10 @@ import {
 } from "@/lib/market-baseline-ui";
 import type { ProductPresentation } from "@/lib/presentation-mode";
 import { withRehearsalPresentation } from "@/lib/presentation-mode";
+import {
+  MarketDetailHistoryVisual,
+  MarketOverviewVisualPanels,
+} from "@/components/registry/market-visual-panels";
 
 const PAGE_SIZE = 50;
 
@@ -333,6 +337,8 @@ export function MarketBaselineOverviewContent({
 
   return (
     <div data-testid="registry-market-overview" className="space-y-6">
+      <MarketOverviewVisualPanels model={model} presentation={presentation} />
+
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#006a56]">
           Registry Market
@@ -604,6 +610,8 @@ export function MarketBaselineDetailContent({
           </p>
         ) : null}
       </header>
+
+      <MarketDetailHistoryVisual detail={model} />
 
       {m ? (
         <>
