@@ -4,6 +4,7 @@
  */
 
 import type { CommandCenterIntelligenceV2 } from "@/lib/command-center-intelligence-v2";
+import type { CommandCenterOrgConcentrationView } from "@/lib/command-center-catalog-views";
 import type { OrganizationConcentrationModel } from "@/lib/organization-concentration";
 import type { RegistryApplicationsDocumentV2 } from "@/lib/registry-applications-document-v2";
 
@@ -62,7 +63,9 @@ export type ObservatoryCompetitiveMetrics = {
     }>;
     confirmedApplications: number | null;
     unresolvedApplications: number | null;
+    organizationSnapshotHash: string | null;
     disclaimer: string;
+    unavailableReason: string | null;
   };
 };
 
@@ -191,14 +194,81 @@ export function buildContentionExposure(
   };
 }
 
+function orgConcentrationFromInputs(input: {
+  organizationConcentrationView?: CommandCenterOrgConcentrationView | null;
+  organizationConcentration?: OrganizationConcentrationModel | null;
+}): ObservatoryCompetitiveMetrics["organizationConcentration"] {
+  const view = input.organizationConcentrationView;
+  if (view) {
+    if (!view.available) {
+      return {
+        available: false,
+        topOrganizations: [],
+        confirmedApplications: null,
+        unresolvedApplications: null,
+        organizationSnapshotHash: null,
+        disclaimer: view.reason,
+        unavailableReason: view.reason,
+      };
+    }
+    return {
+      available: true,
+      topOrganizations: view.topOrganizations,
+      confirmedApplications: view.confirmedApplications,
+      unresolvedApplications: view.unresolvedApplications,
+      organizationSnapshotHash: view.organizationSnapshotHash,
+      disclaimer: view.disclaimer,
+      unavailableReason: null,
+    };
+  }
+
+  const orgModel = input.organizationConcentration ?? null;
+  if (!orgModel) {
+    return {
+      available: false,
+      topOrganizations: [],
+      confirmedApplications: null,
+      unresolvedApplications: null,
+      organizationSnapshotHash: null,
+      disclaimer:
+        "Confirmed Organization resolution is unavailable for this session — applicant-level concentration remains valid.",
+      unavailableReason: "Organization resolution model not supplied.",
+    };
+  }
+
+  return {
+    available: true,
+    topOrganizations: orgModel.organizations
+      .slice()
+      .sort(
+        (a, b) =>
+          a.rankByApplications - b.rankByApplications ||
+          a.organizationName.localeCompare(b.organizationName),
+      )
+      .slice(0, 5)
+      .map((row) => ({
+        organizationName: row.organizationName,
+        applicationCount: row.applicationCount,
+        shareOfConfirmedSubset: row.applicationShareOfConfirmedSubset,
+        isGodaddy: row.isGodaddyOrganization,
+      })),
+    confirmedApplications: orgModel.coverage.confirmedApplications,
+    unresolvedApplications: orgModel.coverage.unresolvedApplications,
+    organizationSnapshotHash: orgModel.coverage.organizationSnapshotHash,
+    disclaimer:
+      "Confirmed Organization concentration covers the resolved subset only — not a census of the entire round. Unresolved mappings remain outside this ranking.",
+    unavailableReason: null,
+  };
+}
+
 export function buildObservatoryCompetitiveMetrics(input: {
   document: RegistryApplicationsDocumentV2;
   intelligence: CommandCenterIntelligenceV2;
   godaddyUniqueContentionSets: number | null;
   organizationConcentration?: OrganizationConcentrationModel | null;
+  organizationConcentrationView?: CommandCenterOrgConcentrationView | null;
 }): ObservatoryCompetitiveMetrics {
-  const { document, intelligence, godaddyUniqueContentionSets, organizationConcentration } =
-    input;
+  const { document, intelligence, godaddyUniqueContentionSets } = input;
 
   const setCount =
     intelligence.competitiveStructure.status === "available"
@@ -208,9 +278,6 @@ export function buildObservatoryCompetitiveMetrics(input: {
     godaddyUniqueContentionSets != null && setCount != null && setCount > 0
       ? roundShare(godaddyUniqueContentionSets / setCount)
       : null;
-
-  const orgModel = organizationConcentration ?? null;
-  const orgAvailable = orgModel != null;
 
   return {
     applicantConcentration: buildApplicantConcentration(document),
@@ -224,28 +291,6 @@ export function buildObservatoryCompetitiveMetrics(input: {
           ? `GoDaddy Registry Services touches ${godaddyUniqueContentionSets.toLocaleString("en-US")} of ${setCount.toLocaleString("en-US")} official initial contention sets (${(godaddyShare * 100).toFixed(1)}% of sets). This is competitive footprint, not award probability.`
           : null,
     },
-    organizationConcentration: {
-      available: orgAvailable,
-      topOrganizations: orgAvailable
-        ? orgModel.organizations
-            .slice()
-            .sort(
-              (a, b) =>
-                a.rankByApplications - b.rankByApplications ||
-                a.organizationName.localeCompare(b.organizationName),
-            )
-            .slice(0, 5)
-            .map((row) => ({
-              organizationName: row.organizationName,
-              applicationCount: row.applicationCount,
-              shareOfConfirmedSubset: row.applicationShareOfConfirmedSubset,
-              isGodaddy: row.isGodaddyOrganization,
-            }))
-        : [],
-      confirmedApplications: orgAvailable ? orgModel.coverage.confirmedApplications : null,
-      unresolvedApplications: orgAvailable ? orgModel.coverage.unresolvedApplications : null,
-      disclaimer:
-        "Confirmed Organization concentration covers the resolved subset only — not a census of the entire round. Unresolved mappings remain outside this ranking.",
-    },
+    organizationConcentration: orgConcentrationFromInputs(input),
   };
 }

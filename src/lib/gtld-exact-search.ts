@@ -48,6 +48,15 @@ export function normalizeGtldSearchQuery(raw: string): string {
   return normalizeForecastLabel(raw);
 }
 
+/** Exact applied-string research context — forces Explore exact-label mode. */
+export function exploreExactLabelHref(normalizedLabel: string): string {
+  const label = normalizeForecastLabel(normalizedLabel);
+  const params = new URLSearchParams();
+  params.set("exactLabel", label);
+  params.set("q", label);
+  return `/explore?${params.toString()}`;
+}
+
 function proposedLabels(document: RegistryApplicationsDocumentV2 | null): Map<string, string> {
   const map = new Map<string, string>();
   if (!document) return map;
@@ -125,7 +134,7 @@ export function searchExactGtld(input: {
       kind: "proposed",
       normalizedLabel,
       displayLabel: `.${normalizeForecastLabel(published)}`,
-      href: `/explore?q=${encodeURIComponent(normalizeForecastLabel(published))}`,
+      href: exploreExactLabelHref(normalizeForecastLabel(published)),
     });
   }
   if (market.has(normalizedLabel)) {

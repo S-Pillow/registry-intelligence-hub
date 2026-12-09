@@ -1,6 +1,7 @@
 /**
  * Illustrative namespace geometry for the Command Center hero.
  * Not live DNS traffic, measured market flows, or application relationships.
+ * Settled composition is visible without animation.
  */
 
 export function CommandCenterNamespaceGraphic({
@@ -23,6 +24,9 @@ export function CommandCenterNamespaceGraphic({
         existing namespaces. This graphic is illustrative and not measured activity.
       </desc>
 
+      <circle className="ns-hub-ring" cx="188" cy="96" r="28" />
+      <circle className="ns-hub-ring" cx="188" cy="96" r="42" />
+
       {/* Paths / edges */}
       <path className="ns-edge" d="M48 168 C110 150, 150 110, 188 96" />
       <path className="ns-edge" d="M188 96 C230 78, 268 70, 312 78" />
@@ -34,29 +38,29 @@ export function CommandCenterNamespaceGraphic({
       {/* Nodes */}
       <circle className="ns-node" cx="48" cy="168" r="5.5" fill="#9ef0d2" />
       <circle className="ns-node" cx="110" cy="58" r="4.5" fill="#7ad8b8" />
-      <circle className="ns-node" cx="188" cy="96" r="7" fill="#9ef0d2" />
+      <circle className="ns-node" cx="188" cy="96" r="8" fill="#9ef0d2" />
       <circle className="ns-node" cx="312" cy="78" r="5" fill="#7ad8b8" />
       <circle className="ns-node" cx="268" cy="176" r="5" fill="#7ad8b8" />
       <circle className="ns-node" cx="356" cy="152" r="4.5" fill="#9ef0d2" />
-      <circle className="ns-focus" cx="188" cy="96" r="5.5" />
+      <circle className="ns-focus" cx="188" cy="96" r="4" />
 
       {/* Labels — illustrative only */}
-      <text className="ns-label" x="28" y="190">
+      <text className="ns-label" x="22" y="192">
         .hub
       </text>
-      <text className="ns-label" x="92" y="46">
+      <text className="ns-label" x="88" y="44">
         .app
       </text>
-      <text className="ns-label" x="168" y="84">
+      <text className="ns-label" x="148" y="78">
         proposed
       </text>
-      <text className="ns-label" x="300" y="64">
+      <text className="ns-label" x="298" y="62">
         .shop
       </text>
-      <text className="ns-label" x="248" y="198">
+      <text className="ns-label" x="236" y="198">
         contention
       </text>
-      <text className="ns-label" x="338" y="172">
+      <text className="ns-label" x="332" y="174">
         market
       </text>
     </svg>

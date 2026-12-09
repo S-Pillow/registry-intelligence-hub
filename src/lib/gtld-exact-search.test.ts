@@ -156,7 +156,7 @@ describe("gtld-exact-search", () => {
     if (result.status !== "match") return;
     expect(result.hits).toHaveLength(1);
     expect(result.hits[0].kind).toBe("proposed");
-    expect(result.hits[0].href).toBe("/explore?q=hub");
+    expect(result.hits[0].href).toBe("/explore?exactLabel=hub&q=hub");
   });
 
   it("returns existing-only matches to market detail", () => {

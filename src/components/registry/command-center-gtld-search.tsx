@@ -65,7 +65,7 @@ export function CommandCenterGtldSearch({
         >
           Exact gTLD lookup
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="rih-obs-search__row">
           <input
             id={inputId}
             name="gtld"
@@ -78,12 +78,12 @@ export function CommandCenterGtldSearch({
             spellCheck={false}
             placeholder="e.g. hub or .app"
             aria-describedby={statusId}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-white/10 px-3 text-sm text-white placeholder:text-white/45 outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[#9ef0d2]"
+            className="rih-obs-search__input rounded-lg border border-white/20 bg-white/10 px-3 text-base text-white placeholder:text-white/45 outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[#9ef0d2] sm:text-sm"
             data-testid="cc-obs-gtld-input"
           />
           <button
             type="submit"
-            className="h-11 shrink-0 rounded-lg bg-[#9ef0d2] px-4 text-sm font-semibold text-[#07141f] hover:bg-[#b7f6df] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9ef0d2]"
+            className="rih-obs-search__submit rounded-lg bg-[#9ef0d2] px-4 text-sm font-semibold text-[#07141f] hover:bg-[#b7f6df] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9ef0d2]"
             data-testid="cc-obs-gtld-submit"
           >
             Look up

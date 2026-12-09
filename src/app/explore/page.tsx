@@ -8,6 +8,7 @@ const allowedStates = new Set(["ready", "loading", "empty", "error"]);
 const keys: (keyof ExploreParams)[] = [
   "dataset",
   "q",
+  "exactLabel",
   "entity",
   "category",
   "region",

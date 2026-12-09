@@ -25,6 +25,11 @@ import {
   buildObservatoryCompetitiveMetrics,
   formatCoveragePercent,
 } from "@/lib/command-center-observatory-metrics";
+import type {
+  CommandCenterMarketCatalogView,
+  CommandCenterOrgConcentrationView,
+} from "@/lib/command-center-catalog-views";
+import { marketOverviewFromCatalogView } from "@/lib/command-center-catalog-views";
 import { CommandCenterNamespaceGraphic } from "@/components/registry/command-center-namespace-graphic";
 import { CommandCenterGtldSearch } from "@/components/registry/command-center-gtld-search";
 import { CommandCenterCompetitiveWorkspace } from "@/components/registry/command-center-competitive-workspace";
@@ -112,49 +117,30 @@ function CrossRoundCard({
   );
 }
 
-function PostureStat({
-  label,
-  value,
-  testId,
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  testId: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ef0d2]/80">
-        {label}
-      </p>
-      <p className="rih-obs-metric mt-1.5 text-2xl font-semibold tracking-tight text-white" data-testid={testId}>
-        {typeof value === "number" ? formatCount(value) : value}
-      </p>
-      {hint ? <p className="mt-1 text-[11px] text-white/55">{hint}</p> : null}
-    </div>
-  );
-}
-
 function ObservatoryHero({
   intelligence,
   document,
   marketOverview,
+  changeFeed,
 }: {
   intelligence: CommandCenterIntelligenceV2;
   document: RegistryApplicationsDocumentV2;
   marketOverview?: RegistryMarketOverviewModel | null;
+  changeFeed: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
 }) {
-  const { roundPosture, coverage } = intelligence;
+  const { coverage } = intelligence;
   const coveragePct = formatCoveragePercent(
     coverage.observedApplicationRecords,
     coverage.officialApplications,
   );
+  const freshness = freshnessFromFeed(changeFeed);
+  const marketReady = marketOverview?.status === "READY";
+  const topMarket = marketReady ? marketOverview.domainBaseRanking[0] ?? null : null;
 
   return (
     <header className="rih-obs-hero px-5 py-6 sm:px-7 sm:py-7" data-testid="cc-obs-hero">
       <div className="rih-obs-hero__grid" aria-hidden />
-      <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end">
+      <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
         <div className="rih-obs-hero__copy space-y-4">
           <p className="rih-obs-brand text-sm font-semibold text-[#9ef0d2]" data-testid="cc-obs-brand">
             Registry Intelligence Hub
@@ -193,29 +179,49 @@ function ObservatoryHero({
           <p className="text-[11px] leading-4 text-white/45" data-testid="cc-obs-graphic-caption">
             Illustrative namespace geometry — not live DNS traffic or measured market flows.
           </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="cc-obs-hero-context">
-            <PostureStat
-              label="Official apps"
-              value={roundPosture.officialApplications}
-              testId="cc-obs-hero-official-apps"
-            />
-            <PostureStat
-              label="Applicants"
-              value={roundPosture.officialApplicants}
-              testId="cc-obs-hero-official-applicants"
-            />
-            <PostureStat
-              label="Contention sets"
-              value={roundPosture.officialContentionSets ?? "—"}
-              testId="cc-obs-hero-contention-sets"
-            />
-            <PostureStat
-              label="Coverage"
-              value={coveragePct}
-              testId="cc-obs-hero-coverage-pct"
-              hint={`${formatCount(coverage.observedApplicationRecords)} / ${formatCount(coverage.officialApplications)}`}
-            />
-          </div>
+          <aside
+            className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-3 text-xs leading-5 text-[#d7ebe4]/95"
+            data-testid="cc-obs-hero-evidence"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ef0d2]/90">
+              Evidence now
+            </p>
+            <p className="mt-1.5" data-testid="cc-obs-hero-coverage-story">
+              Represented coverage{" "}
+              <strong className="rih-obs-metric text-white">{coveragePct}</strong> (
+              <span className="rih-obs-metric">
+                {formatCount(coverage.observedApplicationRecords)}
+              </span>{" "}
+              of{" "}
+              <span className="rih-obs-metric">{formatCount(coverage.officialApplications)}</span>
+              ).{" "}
+              {coverage.knownExcludedCount === 1
+                ? "One administrative-check Application sits outside the normal list/export."
+                : `${coverage.knownExcludedCount} records sit outside the normal list/export.`}
+            </p>
+            {marketReady && topMarket ? (
+              <p className="mt-1.5" data-testid="cc-obs-hero-market-story">
+                Registry Market ({marketOverview.sourcePeriodLabel}): largest domain base among
+                published TLDs is{" "}
+                <Link href={topMarket.href} className="font-semibold text-[#9ef0d2] underline-offset-2 hover:underline">
+                  {topMarket.displayLabel}
+                </Link>{" "}
+                ({topMarket.totalDomains.toLocaleString("en-US")} domains). Monthly reports — not
+                real-time telemetry.
+              </p>
+            ) : (
+              <p className="mt-1.5 text-white/55" data-testid="cc-obs-hero-market-unavailable">
+                Registry Market catalog unavailable for this session.
+              </p>
+            )}
+            <p className="mt-1.5" data-testid="cc-obs-hero-change-story">
+              {freshness
+                ? freshness.primaryMessage
+                : changeFeed.initialized
+                  ? "Public change monitoring is initialized — inspect /changes for the latest successful check."
+                  : "Public change monitoring is not initialized in this session."}
+            </p>
+          </aside>
         </div>
       </div>
     </header>
@@ -454,12 +460,14 @@ function IntelligenceSections({
   godaddyUniqueContentionSets,
   competitiveMetrics,
   marketOverview,
+  document,
 }: {
   intelligence: CommandCenterIntelligenceV2;
   changeFeed: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
   godaddyUniqueContentionSets: number | null;
   competitiveMetrics: ReturnType<typeof buildObservatoryCompetitiveMetrics>;
   marketOverview?: RegistryMarketOverviewModel | null;
+  document: RegistryApplicationsDocumentV2;
 }) {
   const { roundPosture, crossRound, competitiveStructure, roundComposition, coverage, drilldown } =
     intelligence;
@@ -553,6 +561,7 @@ function IntelligenceSections({
       <CommandCenterCompetitiveWorkspace
         intelligence={intelligence}
         metrics={competitiveMetrics}
+        document={document}
       />
 
       {/* Cross-round */}
@@ -883,7 +892,9 @@ export function CommandCenterOrientationV2({
   changeFeed = { initialized: false },
   godaddyUniqueContentionSets = null,
   marketOverview = null,
+  marketCatalog = null,
   organizationConcentration = null,
+  organizationConcentrationView = null,
 }: {
   document: RegistryApplicationsDocumentV2;
   claimActuality: ClaimActualityState;
@@ -891,8 +902,15 @@ export function CommandCenterOrientationV2({
   /** Accepted GoDaddy unique official initial contention set count (attention strip). */
   godaddyUniqueContentionSets?: number | null;
   marketOverview?: RegistryMarketOverviewModel | null;
+  marketCatalog?: CommandCenterMarketCatalogView | null;
   organizationConcentration?: OrganizationConcentrationModel | null;
+  organizationConcentrationView?: CommandCenterOrgConcentrationView | null;
 }) {
+  const resolvedMarket = useMemo(
+    () => marketOverviewFromCatalogView(marketCatalog) ?? marketOverview,
+    [marketCatalog, marketOverview],
+  );
+
   const intelligence = useMemo(
     () => buildCommandCenterIntelligenceV2({ document, claimActuality }),
     [document, claimActuality],
@@ -904,8 +922,15 @@ export function CommandCenterOrientationV2({
         intelligence,
         godaddyUniqueContentionSets,
         organizationConcentration,
+        organizationConcentrationView,
       }),
-    [document, intelligence, godaddyUniqueContentionSets, organizationConcentration],
+    [
+      document,
+      intelligence,
+      godaddyUniqueContentionSets,
+      organizationConcentration,
+      organizationConcentrationView,
+    ],
   );
 
   const [motionReady, setMotionReady] = useState(false);
@@ -923,14 +948,16 @@ export function CommandCenterOrientationV2({
       <ObservatoryHero
         intelligence={intelligence}
         document={document}
-        marketOverview={marketOverview}
+        marketOverview={resolvedMarket}
+        changeFeed={changeFeed}
       />
       <IntelligenceSections
         intelligence={intelligence}
         changeFeed={changeFeed}
         godaddyUniqueContentionSets={godaddyUniqueContentionSets}
         competitiveMetrics={competitiveMetrics}
-        marketOverview={marketOverview}
+        marketOverview={resolvedMarket}
+        document={document}
       />
     </section>
   );

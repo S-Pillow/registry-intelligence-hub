@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CommandCenterIntelligenceV2 } from "@/lib/command-center-intelligence-v2";
 import type { ObservatoryCompetitiveMetrics } from "@/lib/command-center-observatory-metrics";
+import type { RegistryApplicationsDocumentV2 } from "@/lib/registry-applications-document-v2";
 
 function pct(share: number | null | undefined, digits = 1): string {
   if (share == null || !Number.isFinite(share)) return "—";
@@ -14,12 +15,71 @@ function formatCount(n: number | null | undefined): string {
   return n.toLocaleString("en-US");
 }
 
+function formatIsoDate(value: string | null | undefined): string {
+  if (!value) return "date unavailable";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toISOString().slice(0, 10);
+}
+
+function ProvenanceLine({
+  measure,
+  unit,
+  denominator,
+  source,
+  observed,
+  evidenceClass = "public-source publication",
+  testId,
+}: {
+  measure: string;
+  unit: string;
+  denominator: string;
+  source: string;
+  observed: string;
+  evidenceClass?: string;
+  testId: string;
+}) {
+  return (
+    <dl
+      className="mt-2 grid gap-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600 sm:grid-cols-2"
+      data-testid={testId}
+    >
+      <div>
+        <dt className="inline">Measure: </dt>
+        <dd className="inline font-medium text-slate-800">{measure}</dd>
+      </div>
+      <div>
+        <dt className="inline">Unit: </dt>
+        <dd className="inline font-medium text-slate-800">{unit}</dd>
+      </div>
+      <div>
+        <dt className="inline">Denominator: </dt>
+        <dd className="inline font-medium text-slate-800">{denominator}</dd>
+      </div>
+      <div>
+        <dt className="inline">Source: </dt>
+        <dd className="inline font-medium text-slate-800">{source}</dd>
+      </div>
+      <div>
+        <dt className="inline">Observed: </dt>
+        <dd className="inline font-medium text-slate-800">{observed}</dd>
+      </div>
+      <div>
+        <dt className="inline">Evidence: </dt>
+        <dd className="inline font-medium text-slate-800">{evidenceClass}</dd>
+      </div>
+    </dl>
+  );
+}
+
 export function CommandCenterCompetitiveWorkspace({
   intelligence,
   metrics,
+  document,
 }: {
   intelligence: CommandCenterIntelligenceV2;
   metrics: ObservatoryCompetitiveMetrics;
+  document: RegistryApplicationsDocumentV2;
 }) {
   const applicant = metrics.applicantConcentration;
   const exposure = metrics.contentionExposure;
@@ -30,6 +90,19 @@ export function CommandCenterCompetitiveWorkspace({
   const maxSetCount = Math.max(1, ...distribution.map((d) => d.setCount));
   const topApplicants = applicant?.ranked.slice(0, 10) ?? [];
   const maxAppCount = Math.max(1, ...topApplicants.map((r) => r.applicationCount));
+  const observedAt = formatIsoDate(document.checkedAt || document.publishedAt);
+  const publicationLabel = document.snapshotId
+    ? `snapshot ${document.snapshotId}`
+    : "active application publication";
+  const contentionOverlayId =
+    document.contentionOverlay.status === "available"
+      ? document.contentionOverlay.snapshotId
+      : null;
+  const exposureCoverageOk =
+    exposure.status === "available"
+    && document.contentionOverlay.status === "available"
+    && typeof document.contentionOverlay.joinedMemberCount === "number"
+    && document.contentionOverlay.joinedMemberCount > 0;
 
   return (
     <section
@@ -91,27 +164,16 @@ export function CommandCenterCompetitiveWorkspace({
                   </li>
                 ))}
               </ul>
-              <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600 sm:grid-cols-4">
-                <div>
-                  <dt>Measure</dt>
-                  <dd className="font-medium text-slate-800">{applicant.measure}</dd>
-                </div>
-                <div>
-                  <dt>Unit</dt>
-                  <dd className="font-medium text-slate-800">{applicant.unit}</dd>
-                </div>
-                <div>
-                  <dt>Denominator</dt>
-                  <dd className="font-medium text-slate-800" data-testid="cc-obs-applicant-denom">
-                    {formatCount(applicant.representedApplicationCount)}{" "}
-                    {applicant.denominatorLabel}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Source</dt>
-                  <dd className="font-medium text-slate-800">{applicant.source}</dd>
-                </div>
-              </dl>
+              <div data-testid="cc-obs-applicant-denom">
+                <ProvenanceLine
+                  measure={applicant.measure}
+                  unit={applicant.unit}
+                  denominator={`${formatCount(applicant.representedApplicationCount)} ${applicant.denominatorLabel}`}
+                  source={`${applicant.source} · ${publicationLabel}`}
+                  observed={observedAt}
+                  testId="cc-obs-applicant-provenance"
+                />
+              </div>
               <p className="text-xs">
                 <Link
                   href="/competitive-landscape"
@@ -134,8 +196,9 @@ export function CommandCenterCompetitiveWorkspace({
             {intelligence.competitiveStructure.status === "available" && distribution.length > 0 ? (
               <>
                 <p className="mt-1 text-sm leading-6 text-slate-700">
-                  Official initial contention sets vary by how many applications they contain. Bars
-                  show set counts by application-set size — not exact-string groupings.
+                  Official <em>initial</em> contention sets vary by how many applications they
+                  contain. Bars show set counts by application-set size — not exact-string groupings
+                  and not subsequent Change Intelligence monitoring diffs.
                 </p>
                 <ul className="mt-3 space-y-1.5" aria-label="Contention set-size distribution">
                   {distribution.slice(0, 12).map((row) => (
@@ -172,7 +235,7 @@ export function CommandCenterCompetitiveWorkspace({
 
           <div data-testid="cc-obs-contention-exposure">
             <h3 className="text-sm font-semibold text-slate-900">Contention exposure</h3>
-            {exposure.status === "available" ? (
+            {exposure.status === "available" && exposureCoverageOk ? (
               <>
                 <p className="mt-1 text-sm leading-6 text-slate-700">
                   <strong className="rih-obs-metric" data-testid="cc-obs-exposure-share">
@@ -186,13 +249,20 @@ export function CommandCenterCompetitiveWorkspace({
                   </span>
                   ) belong to at least one official initial contention set.
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Measure: {exposure.measure}. Deduplicated by application id. Source: {exposure.source}.
-                </p>
+                <ProvenanceLine
+                  measure={exposure.measure}
+                  unit={exposure.unit}
+                  denominator={`${formatCount(exposure.representedApplicationCount)} represented application rows`}
+                  source={`${exposure.source}${contentionOverlayId ? ` · ${contentionOverlayId}` : ""}`}
+                  observed={observedAt}
+                  testId="cc-obs-exposure-provenance"
+                />
               </>
             ) : (
               <p className="mt-1 text-sm text-slate-600" data-testid="cc-obs-exposure-unavailable">
-                {exposure.reason}
+                {exposure.status === "available"
+                  ? "Official contention membership coverage is incomplete for this session — exposure proportion withheld."
+                  : exposure.reason}
               </p>
             )}
           </div>
@@ -237,11 +307,19 @@ export function CommandCenterCompetitiveWorkspace({
               <p className="mt-2 text-[11px] text-slate-500" data-testid="cc-obs-org-disclaimer">
                 {metrics.organizationConcentration.disclaimer}
               </p>
+              <ProvenanceLine
+                measure="Confirmed Organization application concentration"
+                unit="applications / confirmedApplications subset"
+                denominator={`${formatCount(metrics.organizationConcentration.confirmedApplications)} confirmed applications`}
+                source={`Organization resolution snapshot ${metrics.organizationConcentration.organizationSnapshotHash?.slice(0, 12) ?? "unavailable"}…`}
+                observed={observedAt}
+                testId="cc-obs-org-provenance"
+              />
             </>
           ) : (
             <p className="mt-1 text-sm text-slate-600" data-testid="cc-obs-org-unavailable">
-              Confirmed Organization resolution is unavailable for this session — applicant-level
-              concentration above remains valid.
+              {metrics.organizationConcentration.unavailableReason
+                ?? "Confirmed Organization resolution is unavailable for this session — applicant-level concentration above remains valid."}
             </p>
           )}
         </div>
@@ -268,6 +346,14 @@ export function CommandCenterCompetitiveWorkspace({
                   award probability.
                 </p>
               </div>
+              <ProvenanceLine
+                measure="GoDaddy official initial contention set footprint"
+                unit="distinct official sets touched / official set population"
+                denominator={`${formatCount(metrics.godaddyFootprint.officialSetCount)} official initial contention sets`}
+                source={`Focal applicant Registry Services, LLC · ${publicationLabel}${contentionOverlayId ? ` · ${contentionOverlayId}` : ""}`}
+                observed={observedAt}
+                testId="cc-obs-godaddy-provenance"
+              />
               <p className="mt-2 text-xs">
                 <Link
                   href="/contention?view=godaddy"

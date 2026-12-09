@@ -368,9 +368,29 @@ function passesExploreFacetFilters(
   return true;
 }
 
+/**
+ * Exact applied/replacement label filter for Command Center → Explore deep links.
+ * Ordinary free-text Explore search remains unchanged unless exactLabelMode is set.
+ */
+export function filterBrowserApplicationsExactLabelV2(
+  applications: readonly BrowserApplicationV2[],
+  exactLabel: string,
+  filters: ExploreFilterStateV2 = DEFAULT_EXPLORE_FILTERS_V2,
+): BrowserApplicationV2[] {
+  const normalized = normalizeExploreSearchQuery(exactLabel);
+  if (!normalized) return [];
+  const selectedIds = new Set(filters.ids.split(",").filter(Boolean));
+  return applications.filter(
+    (app) =>
+      passesExploreFacetFilters(app, filters, selectedIds)
+      && hasExactExploreLabelMatch(app, normalized),
+  );
+}
+
 export function filterBrowserApplicationsV2(
   applications: readonly BrowserApplicationV2[],
   filters: ExploreFilterStateV2,
+  options?: { exactLabelMode?: boolean },
 ): BrowserApplicationV2[] {
   const q = normalizeExploreSearchQuery(filters.q);
   const selectedIds = new Set(filters.ids.split(",").filter(Boolean));
@@ -378,6 +398,10 @@ export function filterBrowserApplicationsV2(
   // Empty free-text: facet filter only, preserve input order.
   if (!q) {
     return applications.filter((app) => passesExploreFacetFilters(app, filters, selectedIds));
+  }
+
+  if (options?.exactLabelMode) {
+    return filterBrowserApplicationsExactLabelV2(applications, q, filters);
   }
 
   const exactMatches: BrowserApplicationV2[] = [];

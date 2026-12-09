@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   DEFAULT_EXPLORE_FILTERS_V2,
+  filterBrowserApplicationsExactLabelV2,
   filterBrowserApplicationsV2,
   localResultCountV2,
+  normalizeExploreSearchQuery,
   type ExploreFilterStateV2,
 } from "@/lib/registry-application-payload-v2";
 import type { RegistryApplicationsDocumentV2 } from "@/lib/registry-applications-document-v2";
@@ -28,11 +30,13 @@ export function ExploreContentV2({
   initial,
 }: {
   document: RegistryApplicationsDocumentV2;
-  initial?: { q?: string; ids?: string; region?: string; idn?: string };
+  initial?: { q?: string; exactLabel?: string; ids?: string; region?: string; idn?: string };
 }) {
+  const initialExact = normalizeExploreSearchQuery(initial?.exactLabel ?? "");
+  const [exactLabelMode, setExactLabelMode] = useState(Boolean(initialExact));
   const [filters, setFilters] = useState<ExploreFilterStateV2>(() => ({
     ...DEFAULT_EXPLORE_FILTERS_V2,
-    q: initial?.q ?? "",
+    q: initialExact || initial?.q || "",
     ids: initial?.ids ?? "",
     region: initial?.region && initial.region !== "all" ? initial.region : "all",
     idn: initial?.idn && initial.idn !== "all" ? initial.idn : "all",
@@ -41,8 +45,11 @@ export function ExploreContentV2({
   const [pageSize, setPageSize] = useState<ExplorePageSize>(EXPLORE_DEFAULT_PAGE_SIZE);
 
   const matches = useMemo(
-    () => filterBrowserApplicationsV2(document.applications, filters),
-    [document.applications, filters],
+    () =>
+      exactLabelMode
+        ? filterBrowserApplicationsExactLabelV2(document.applications, filters.q, filters)
+        : filterBrowserApplicationsV2(document.applications, filters),
+    [document.applications, filters, exactLabelMode],
   );
   const count = localResultCountV2(matches);
   const regions = useMemo(
@@ -63,11 +70,16 @@ export function ExploreContentV2({
 
   function updateFilters(updater: (f: ExploreFilterStateV2) => ExploreFilterStateV2) {
     setFilters((f) => updater(f));
+    setExactLabelMode(false);
     setPage(1);
   }
 
   return (
-    <section data-testid="explore-content-v2" className="space-y-4">
+    <section
+      data-testid="explore-content-v2"
+      data-exact-label-mode={exactLabelMode ? "true" : "false"}
+      className="space-y-4"
+    >
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           Explore
@@ -85,6 +97,16 @@ export function ExploreContentV2({
             Data &amp; methodology
           </Link>
         </p>
+        {exactLabelMode ? (
+          <p
+            className="mt-2 rounded-lg border border-[#007d65]/25 bg-[#f4fbf8] px-3 py-2 text-sm text-slate-800"
+            data-testid="explore-v2-exact-label-banner"
+          >
+            Exact applied-string filter for{" "}
+            <strong className="font-semibold">.{normalizeExploreSearchQuery(filters.q)}</strong>
+            . Editing the search field returns to ordinary Explore matching.
+          </p>
+        ) : null}
       </div>
 
       <ExploreDatasetSwitcher

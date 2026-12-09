@@ -14,11 +14,22 @@ Visual language continues VI-02: deep ink atmospheres, mineral teal / luminous m
 
 | Result | Behavior |
 | --- | --- |
-| Proposed only | Navigate to `/explore?q=<label>` |
+| Proposed only | Navigate to `/explore?exactLabel=<label>&q=<label>` (exact-label Explore mode) |
 | Existing only | Navigate to `/market/<tld>` |
 | Both | Choice links for proposed vs market |
 | Neither | Explicit absence message |
 | Catalog unavailable | Distinguished from absence |
+
+Ordinary Explore free-text search is unchanged. Editing the search field after an exact deep link exits exact-label mode.
+
+## Home-route wiring (VI-03-M)
+
+`src/app/page.tsx` loads Change Intel, Market overview, and Organization concentration independently, then supplies compact views:
+
+- `buildCommandCenterMarketCatalogView` — TLD label set + top domain-base insight + reporting period
+- `buildCommandCenterOrgConcentrationView` — top orgs + confirmed/unresolved counts + snapshot hash
+
+Full Market / Org models are not serialized on the Command Center home route.
 
 ## Derived intelligence
 

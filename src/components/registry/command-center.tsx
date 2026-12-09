@@ -195,6 +195,10 @@ import type { RegistryApplicationsDocumentV2 } from "@/lib/registry-applications
 import type { ClaimActualityState } from "@/reveal-day-2026/claim-actuality";
 import type { HubRegistryDataResolution } from "@/lib/registry-application-payload-shared";
 import type { OrganizationConcentrationModel } from "@/lib/organization-concentration";
+import type {
+  CommandCenterMarketCatalogView,
+  CommandCenterOrgConcentrationView,
+} from "@/lib/command-center-catalog-views";
 import type { OrganizationContentionPairModel } from "@/lib/organization-contention-pairs";
 
 export type { SavedParams };
@@ -1205,6 +1209,8 @@ export type ExploreDatasetMode = "2026-rehearsal" | "2012-historical";
 export type ExploreParams = {
   dataset?: string;
   q?: string;
+  /** When set, Explore uses exact applied-string matching only (CC gTLD deep link). */
+  exactLabel?: string;
   entity?: string;
   category?: string;
   region?: string;
@@ -2310,6 +2316,8 @@ function CommandCenterActiveV2({
   organizationContentionPairs = null,
   marketOverview = null,
   marketDetail = null,
+  marketCatalog = null,
+  organizationConcentrationView = null,
 }: {
   state?: ViewState;
   view?: HubView;
@@ -2327,6 +2335,8 @@ function CommandCenterActiveV2({
   organizationContentionPairs?: OrganizationContentionPairModel | null;
   marketOverview?: RegistryMarketOverviewModel | null;
   marketDetail?: RegistryMarketDetailModel | null;
+  marketCatalog?: CommandCenterMarketCatalogView | null;
+  organizationConcentrationView?: CommandCenterOrgConcentrationView | null;
 }) {
   const participantIntel = useMemo(
     () => buildParticipantIntelligence(document, overlays),
@@ -2439,7 +2449,9 @@ function CommandCenterActiveV2({
             changeFeed={changeFeed}
             godaddyUniqueContentionSets={godaddyUniqueContentionSets}
             marketOverview={marketOverview}
+            marketCatalog={marketCatalog}
             organizationConcentration={organizationConcentration}
+            organizationConcentrationView={organizationConcentrationView}
           />
         )}
       </main>
@@ -2463,6 +2475,8 @@ export function CommandCenter(props: {
   organizationContentionPairs?: OrganizationContentionPairModel | null;
   marketOverview?: RegistryMarketOverviewModel | null;
   marketDetail?: RegistryMarketDetailModel | null;
+  marketCatalog?: CommandCenterMarketCatalogView | null;
+  organizationConcentrationView?: CommandCenterOrgConcentrationView | null;
 }) {
   const resolution = useHubRegistryData();
   const claimActualityState = useHubClaimActualityState();

@@ -29,12 +29,24 @@ async function capturePublished(viewport, tag) {
   await page.goto(`${baseUrl}/`, { waitUntil: "networkidle", timeout: 180_000 });
   await page.getByTestId("cc-obs-hero").waitFor({ timeout: 90_000 });
   await page.getByTestId("command-center-orientation-v2").waitFor({ timeout: 60_000 });
+  await page.getByTestId("cc-obs-namespace-graphic").waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(1100); // allow settle for motion capture frame
 
   await shot(page, `${tag}-first-viewport`, { viewport });
   await shot(page, `${tag}-full-page`, { viewport, fullPage: true });
 
+  // Measure mobile search control height when applicable
+  if (viewport.width <= 430) {
+    const box = await page.getByTestId("cc-obs-gtld-input").boundingBox();
+    if (!box || box.height < 40) {
+      throw new Error(`${tag} search input height too small: ${box?.height}`);
+    }
+  }
+
   await page.getByTestId("cc-obs-competitive-workspace").scrollIntoViewIfNeeded();
   await shot(page, `${tag}-competitive-workspace`, { viewport });
+  const orgAvail = await page.getByTestId("cc-obs-org-concentration").innerText();
+  manifest.push({ name: `${tag}-org-panel-text`, sample: orgAvail.slice(0, 240) });
 
   await page.getByTestId("cc-obs-research-destinations").scrollIntoViewIfNeeded();
   await shot(page, `${tag}-research-destinations`, { viewport });
@@ -49,12 +61,16 @@ async function capturePublished(viewport, tag) {
     .waitFor({ timeout: 15_000 });
   await shot(page, `${tag}-search-no-match`, { viewport });
 
-  // Existing market match — do not submit if that would navigate away; use live status + choice/hit.
+  // Existing market match — live status (avoid auto-navigation on submit)
   await input.fill("com");
   await page.waitForTimeout(300);
-  const status = page.getByTestId("cc-obs-gtld-status");
-  await status.waitFor({ timeout: 10_000 });
+  await page.getByTestId("cc-obs-gtld-status").waitFor({ timeout: 10_000 });
   await shot(page, `${tag}-search-existing-live`, { viewport });
+
+  // Dual-context candidate if present in both catalogs (app is common)
+  await input.fill("app");
+  await page.waitForTimeout(300);
+  await shot(page, `${tag}-search-dual-or-single`, { viewport });
 
   // Reload for motion settle frame
   await page.goto(`${baseUrl}/`, { waitUntil: "networkidle", timeout: 180_000 });
