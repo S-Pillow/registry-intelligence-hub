@@ -84,14 +84,22 @@ Market period: June 2026 MRR publication
 ## Verification evidence
 
 Local rendered captures: `docs/assets/vi-05-market-competitive-contention/` (desktop/mobile first+full, TLD history, scatter, relationship empty+selected, reduced-motion, motion frames + `desktop-motion.webm`).  
-Isolated `npm run verify`: lint 0 errors (10 pre-existing warnings); typecheck pass; **1802 passed / 8 skipped** (188 files); build pass. Claim actuality aside during verify.
+Isolated `npm run verify` (VI-05-M): lint 0 errors (10 pre-existing warnings); typecheck pass; **1806 passed / 8 skipped** (188 files); build pass. Claim actuality aside during verify. Updated captures: `docs/assets/vi-05-market-competitive-contention/vi05m-*`.
 
 SSR HTML bytes (preview): `/` 9.79MB; `/market` 2.88MB; `/competitive-landscape` 3.23MB; `/contention` 2.19MB — visual panels use compact derived VMs; no Command Center payload expansion.
 
 
+## VI-05-M corrections
+
+- Market history placed on reporting-month calendar with explicit gaps and broken segments; readable axis ticks; optional non-zero baseline labeled.
+- MoM absolute Δ uses prior absolute when known, else previous ≈ current/(1+MoM); invalid ratios withheld; copy corrected.
+- Concentration denominator is the complete available reporting population (valid zero included; missing excluded).
+- Scatter withholds Y when contention overlay unavailable (not zero); axis ticks/grid; identical coordinates grouped without jitter; full searchable/paginated Applicant table.
+- Contention selection persists when closing the detail drawer; relationship uses numbered nodes + legend; SVG applicant links use `withBasePath`.
+
 ## Remaining limitations
 
-- Market absolute Δ is approximate from MoM ratio × current base when prior absolute is not published.
+- Market absolute Δ remains reconstructed when prior absolute is not published in the overview ranking.
 - Organization concentration/pairs remain pin-gated; incompatible pins show subset-unavailable states without fabricating round-wide Organization census.
 - Scatter Y uses exposure share for readability; contested counts are exact in the table/focus panel.
 - Relationship graphic shows one selected set (not the full multipartite network).

@@ -292,6 +292,8 @@ export function ContentionContent({
   const [godaddyFilter, setGodaddyFilter] = useState<ContentionGodaddyFilter>(initialGodaddy);
   const [sizeFilter, setSizeFilter] = useState<ContentionSizeFilter>(initialSize);
   const [selectedSetId, setSelectedSetId] = useState(initialSet);
+  /** Drawer visibility is independent of selected-set URL/state so closing the drawer keeps the relationship graphic. */
+  const [detailOpen, setDetailOpen] = useState(Boolean(initialSet));
   const [, startTransition] = useTransition();
 
   const intel = useMemo(() => {
@@ -347,6 +349,12 @@ export function ContentionContent({
         selectedSet={selected}
         onSelectSet={(setId) => {
           setSelectedSetId(setId);
+          setDetailOpen(false);
+          syncUrl({ set: setId });
+        }}
+        onOpenDetail={(setId) => {
+          setSelectedSetId(setId);
+          setDetailOpen(true);
           syncUrl({ set: setId });
         }}
       />
@@ -409,6 +417,7 @@ export function ContentionContent({
         largestSetSize={metrics.largestSetSize}
         onOpenSet={(setId) => {
           setSelectedSetId(setId);
+          setDetailOpen(true);
           syncUrl({ set: setId });
         }}
       />
@@ -555,6 +564,7 @@ export function ContentionContent({
                     data-testid={`contention-row-${set.setId}`}
                     onClick={() => {
                       setSelectedSetId(set.setId);
+                      setDetailOpen(true);
                       syncUrl({ set: set.setId });
                     }}
                   >
@@ -598,12 +608,11 @@ export function ContentionContent({
         ; this page is set-centric.
       </p>
 
-      {selected ? (
+      {selected && detailOpen ? (
         <SetDetailPanel
           set={selected}
           onClose={() => {
-            setSelectedSetId("");
-            syncUrl({ set: "" });
+            setDetailOpen(false);
           }}
         />
       ) : null}

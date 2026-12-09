@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildContentionIntensityVisual,
   buildContentionRelationshipVisual,
@@ -10,6 +10,7 @@ import type {
   ContentionIntelligence,
   ContentionSetRow,
 } from "@/lib/contention-intelligence";
+import { withBasePath } from "@/lib/hub-paths";
 import "@/components/registry/rih-vi05.css";
 
 function pct(share: number | null | undefined, digits = 1): string {
@@ -29,17 +30,26 @@ export function ContentionVisualPanels({
   setUniverse,
   selectedSet,
   onSelectSet,
+  onOpenDetail,
 }: {
   intel: ContentionIntelligence;
   setUniverse: ContentionSetRow[];
   selectedSet: ContentionSetRow | null;
   onSelectSet: (setId: string) => void;
+  onOpenDetail?: (setId: string) => void;
 }) {
   const [motionReady, setMotionReady] = useState(false);
+  const relationshipRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     const id = requestAnimationFrame(() => setMotionReady(true));
     return () => cancelAnimationFrame(id);
   }, []);
+
+  useEffect(() => {
+    if (!selectedSet) return;
+    relationshipRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selectedSet]);
 
   const publicationOpening = useMemo(
     () => buildContentionIntensityVisual(intel, intel.sets),
@@ -54,17 +64,18 @@ export function ContentionVisualPanels({
     [selectedSet],
   );
 
-  const maxBucket = Math.max(1, ...intensity.sizeBuckets.map((b) => b.setCount));
-  const w = 640;
-  const h = 320;
-  const cx = w / 2;
-  const cy = h / 2;
-  const radius = Math.min(w, h) * 0.28;
   const filteredPopulation = useMemo(() => {
     if (setUniverse.length !== intel.sets.length) return true;
     const fullIds = new Set(intel.sets.map((s) => s.setId));
     return setUniverse.some((s) => !fullIds.has(s.setId));
   }, [intel.sets, setUniverse]);
+
+  const maxBucket = Math.max(1, ...intensity.sizeBuckets.map((b) => b.setCount));
+  const w = 640;
+  const h = 300;
+  const cx = w / 2;
+  const cy = h / 2 - 10;
+  const radius = Math.min(w, h) * 0.32;
 
   return (
     <div
@@ -96,7 +107,9 @@ export function ContentionVisualPanels({
               </dd>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-3">
-              <dt className="text-[11px] uppercase tracking-wide text-[#9ef0d2]/90">Joined memberships</dt>
+              <dt className="text-[11px] uppercase tracking-wide text-[#9ef0d2]/90">
+                Joined memberships
+              </dt>
               <dd className="rih-vi05-metric mt-1 text-lg font-semibold">
                 {publicationOpening.membershipCount.toLocaleString("en-US")}
               </dd>
@@ -175,6 +188,7 @@ export function ContentionVisualPanels({
       </section>
 
       <section
+        ref={relationshipRef}
         className="rounded-2xl border border-slate-200/80 bg-white p-5"
         data-testid="contention-relationship"
       >
@@ -198,84 +212,119 @@ export function ContentionVisualPanels({
               Applicants
               {relationship.includesGodaddy ? " · includes GoDaddy focal Applicant" : ""}.
             </p>
-            <svg
-              viewBox={`0 0 ${w} ${h}`}
-              className="mt-4 w-full"
-              role="img"
-              aria-label={`Contention set ${relationship.setId} membership diagram`}
-              data-testid="contention-relationship-graphic"
-            >
-              <circle cx={cx} cy={cy} r={28} fill="#0c2233" />
-              <text
-                x={cx}
-                y={cy + 4}
-                textAnchor="middle"
-                className="fill-white text-[11px] font-semibold"
+            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+              <svg
+                viewBox={`0 0 ${w} ${h}`}
+                className="w-full"
+                role="img"
+                aria-label={`Contention set ${relationship.setId} membership diagram`}
+                data-testid="contention-relationship-graphic"
               >
-                #{relationship.setId}
-              </text>
-              {relationship.nodes.map((node, i) => {
-                const angle = (Math.PI * 2 * i) / Math.max(1, relationship.nodes.length) - Math.PI / 2;
-                const x = cx + Math.cos(angle) * radius;
-                const y = cy + Math.sin(angle) * radius;
-                return (
-                  <g key={node.id}>
-                    <line
-                      x1={cx}
-                      y1={cy}
-                      x2={x}
-                      y2={y}
-                      stroke={node.isGodaddyFocal ? "#007d65" : "#cbd5e1"}
-                      strokeWidth={node.isGodaddyFocal ? 2.5 : 1.5}
-                    />
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={node.isGodaddyFocal ? 14 : 11}
-                      fill={node.isGodaddyFocal ? "#007d65" : "#e2e8f0"}
-                      stroke="#0c2233"
-                      strokeWidth={1}
-                      className="cursor-pointer"
-                      tabIndex={0}
-                      role="link"
-                      aria-label={node.label}
-                      onClick={() => {
-                        window.location.assign(node.profileHref);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          window.location.assign(node.profileHref);
-                        }
-                      }}
-                    />
-                    <text
-                      x={x}
-                      y={y + 28}
-                      textAnchor="middle"
-                      className="fill-slate-700 text-[9px]"
+                <circle cx={cx} cy={cy} r={30} fill="#0c2233" />
+                <text
+                  x={cx}
+                  y={cy - 2}
+                  textAnchor="middle"
+                  className="fill-white text-[11px] font-semibold"
+                >
+                  #{relationship.setId}
+                </text>
+                <text
+                  x={cx}
+                  y={cy + 12}
+                  textAnchor="middle"
+                  className="fill-[#9ef0d2] text-[8px]"
+                >
+                  {relationship.stringLabels[0]
+                    ? `.${relationship.stringLabels[0].slice(0, 12)}`
+                    : "set"}
+                </text>
+                {relationship.nodes.map((node, i) => {
+                  const angle =
+                    (Math.PI * 2 * i) / Math.max(1, relationship.nodes.length) - Math.PI / 2;
+                  const x = cx + Math.cos(angle) * radius;
+                  const y = cy + Math.sin(angle) * radius;
+                  const indexLabel = String(i + 1);
+                  return (
+                    <g key={node.id}>
+                      <line
+                        x1={cx}
+                        y1={cy}
+                        x2={x}
+                        y2={y}
+                        stroke={node.isGodaddyFocal ? "#007d65" : "#cbd5e1"}
+                        strokeWidth={node.isGodaddyFocal ? 2.5 : 1.5}
+                      />
+                      <a
+                        href={withBasePath(node.profileHref)}
+                        aria-label={node.label}
+                        data-testid={`contention-node-link-${i + 1}`}
+                      >
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={node.isGodaddyFocal ? 14 : 12}
+                          fill={node.isGodaddyFocal ? "#007d65" : "#e2e8f0"}
+                          stroke="#0c2233"
+                          strokeWidth={1}
+                          className="cursor-pointer"
+                        />
+                        <text
+                          x={x}
+                          y={y + 3}
+                          textAnchor="middle"
+                          className={`text-[9px] font-semibold ${node.isGodaddyFocal ? "fill-white" : "fill-slate-800"}`}
+                        >
+                          {indexLabel}
+                        </text>
+                      </a>
+                    </g>
+                  );
+                })}
+              </svg>
+              <div>
+                <h4 className="text-sm font-semibold text-slate-900">Applicant legend</h4>
+                <ol
+                  className="mt-2 max-h-64 space-y-1 overflow-auto text-xs"
+                  data-testid="contention-relationship-list"
+                >
+                  {relationship.nodes.map((node, i) => (
+                    <li
+                      key={node.id}
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 py-1"
                     >
-                      {node.label.length > 22 ? `${node.label.slice(0, 20)}…` : node.label}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-            <ul className="mt-3 space-y-1 text-xs" data-testid="contention-relationship-list">
-              {relationship.nodes.map((node) => (
-                <li key={node.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link href={node.profileHref} className="font-semibold text-[#006a56] underline">
-                    {node.label}
-                    {node.isGodaddyFocal ? " (GoDaddy)" : ""}
-                  </Link>
-                  <span className="rih-vi05-metric text-slate-600">
-                    {node.applicationCount} app
-                    {node.applicationCount === 1 ? "" : "s"}
-                    {node.stringLabels[0] ? ` · .${node.stringLabels[0]}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                      <span className="min-w-0">
+                        <span className="rih-vi05-metric mr-2 text-slate-500">{i + 1}.</span>
+                        <Link
+                          href={node.profileHref}
+                          className="font-semibold text-[#006a56] underline"
+                        >
+                          {node.label}
+                          {node.isGodaddyFocal ? " (GoDaddy)" : ""}
+                        </Link>
+                      </span>
+                      <span className="rih-vi05-metric shrink-0 text-slate-600">
+                        {node.applicationCount} app
+                        {node.applicationCount === 1 ? "" : "s"}
+                        {node.stringLabels[0] ? ` · .${node.stringLabels[0]}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                {onOpenDetail ? (
+                  <p className="mt-3 text-sm">
+                    <button
+                      type="button"
+                      className="font-semibold text-[#006a56] underline"
+                      data-testid="contention-open-detail"
+                      onClick={() => onOpenDetail(relationship.setId)}
+                    >
+                      Open set detail drawer
+                    </button>
+                  </p>
+                ) : null}
+              </div>
+            </div>
           </>
         )}
         {!selectedSet && setUniverse[0] ? (
@@ -289,6 +338,12 @@ export function ContentionVisualPanels({
               Inspect set #{setUniverse[0]!.setId}
             </button>{" "}
             to load the relationship graphic.
+          </p>
+        ) : null}
+        {selectedSet && filteredPopulation && !setUniverse.some((s) => s.setId === selectedSet.setId) ? (
+          <p className="mt-3 text-xs text-amber-800" data-testid="contention-selection-filter-note">
+            Selected set #{selectedSet.setId} remains selected for the relationship graphic but is
+            outside the current filter population.
           </p>
         ) : null}
       </section>

@@ -25,17 +25,28 @@ function roundShare(n: number): number {
 export type ApplicantPositionPoint = {
   applicantLegalName: string;
   applicationCount: number;
-  contestedApplicationCount: number;
-  /** Distinct contested applications / eligible applications for this Applicant. */
-  contentionExposureShare: number;
+  contestedApplicationCount: number | null;
+  /** Distinct contested applications / eligible applications — null when contention unavailable. */
+  contentionExposureShare: number | null;
   isGodaddyFocal: boolean;
   profileHref: string;
 };
 
+export type ScatterCoordinateGroup = {
+  key: string;
+  applicationCount: number;
+  contentionExposureShare: number;
+  contestedApplicationCountSum: number;
+  points: ApplicantPositionPoint[];
+  includesGodaddyFocal: boolean;
+};
+
 export type ApplicantPositioningVisual = {
-  status: "available" | "unavailable";
+  status: "available" | "withheld" | "unavailable";
   reason: string | null;
   points: ApplicantPositionPoint[];
+  /** Groups of identical (x,y) coordinates for overlap handling — no jitter. */
+  coordinateGroups: ScatterCoordinateGroup[];
   maxApplications: number;
   populationLabel: string;
   measure: string;
@@ -43,6 +54,7 @@ export type ApplicantPositioningVisual = {
   yAxisLabel: string;
   source: string;
   contentionOverlayAvailable: boolean;
+  plotIndependentOfTableFilters: boolean;
 };
 
 export type CompetitiveRelationshipRow = {
@@ -77,6 +89,10 @@ function jaccard(shared: number, a: number, b: number): number | null {
   return roundShare(shared / union);
 }
 
+function exposureKey(apps: number, share: number): string {
+  return `${apps}|${share.toFixed(4)}`;
+}
+
 export function buildApplicantPositioningVisual(
   intelligence: ParticipantIntelligence,
   opts?: { contentionOverlayAvailable?: boolean; snapshotId?: string | null },
@@ -88,6 +104,7 @@ export function buildApplicantPositioningVisual(
       status: "unavailable",
       reason: "No represented Applicants in the active publication.",
       points: [],
+      coordinateGroups: [],
       maxApplications: 0,
       populationLabel: "0 Applicants",
       measure: "Applicant portfolio position",
@@ -95,32 +112,86 @@ export function buildApplicantPositioningVisual(
       yAxisLabel: "Share of applications in official initial contention",
       source: "Represented application rows",
       contentionOverlayAvailable,
+      plotIndependentOfTableFilters: true,
     };
   }
 
-  const points: ApplicantPositionPoint[] = participants.map((p: ParticipantRow) => ({
-    applicantLegalName: p.applicantLegalName,
-    applicationCount: p.applicationCount,
-    contestedApplicationCount: p.contestedApplicationCount,
-    contentionExposureShare:
-      p.applicationCount > 0 ? roundShare(p.contestedApplicationCount / p.applicationCount) : 0,
-    isGodaddyFocal: p.applicantLegalName === GODADDY_FOCAL_APPLICANT_LEGAL_NAME,
-    profileHref: applicantProfileHref(p.applicantLegalName),
-  }));
+  const points: ApplicantPositionPoint[] = participants.map((p: ParticipantRow) => {
+    const exposure =
+      contentionOverlayAvailable && p.applicationCount > 0
+        ? roundShare(p.contestedApplicationCount / p.applicationCount)
+        : contentionOverlayAvailable && p.applicationCount === 0
+          ? 0
+          : null;
+    return {
+      applicantLegalName: p.applicantLegalName,
+      applicationCount: p.applicationCount,
+      contestedApplicationCount: contentionOverlayAvailable ? p.contestedApplicationCount : null,
+      contentionExposureShare: exposure,
+      isGodaddyFocal: p.applicantLegalName === GODADDY_FOCAL_APPLICANT_LEGAL_NAME,
+      profileHref: applicantProfileHref(p.applicantLegalName),
+    };
+  });
+
+  if (!contentionOverlayAvailable) {
+    return {
+      status: "withheld",
+      reason:
+        "Official contention overlay unavailable — vertical exposure axis withheld (not plotted as zero). Applicant portfolio counts remain in the accessible table and concentration panel.",
+      points,
+      coordinateGroups: [],
+      maxApplications: Math.max(...points.map((p) => p.applicationCount), 1),
+      populationLabel: `${points.length.toLocaleString("en-US")} Applicants · full eligible population`,
+      measure: "Applicant portfolio size vs official initial contention exposure",
+      xAxisLabel: "Represented applications (count)",
+      yAxisLabel: "Distinct apps in official initial contention / Applicant apps",
+      source: `Represented application rows · snapshot ${opts?.snapshotId ?? "active publication"}`,
+      contentionOverlayAvailable: false,
+      plotIndependentOfTableFilters: true,
+    };
+  }
+
+  const groupMap = new Map<string, ScatterCoordinateGroup>();
+  for (const p of points) {
+    const share = p.contentionExposureShare ?? 0;
+    const key = exposureKey(p.applicationCount, share);
+    const existing = groupMap.get(key);
+    if (existing) {
+      existing.points.push(p);
+      existing.includesGodaddyFocal = existing.includesGodaddyFocal || p.isGodaddyFocal;
+      existing.contestedApplicationCountSum += p.contestedApplicationCount ?? 0;
+    } else {
+      groupMap.set(key, {
+        key,
+        applicationCount: p.applicationCount,
+        contentionExposureShare: share,
+        contestedApplicationCountSum: p.contestedApplicationCount ?? 0,
+        points: [p],
+        includesGodaddyFocal: p.isGodaddyFocal,
+      });
+    }
+  }
+
+  const coordinateGroups = [...groupMap.values()].sort(
+    (a, b) =>
+      b.applicationCount - a.applicationCount
+      || b.contentionExposureShare - a.contentionExposureShare
+      || a.key.localeCompare(b.key),
+  );
 
   return {
     status: "available",
-    reason: contentionOverlayAvailable
-      ? null
-      : "Official contention overlay unavailable — vertical axis exposure may be incomplete.",
+    reason: null,
     points,
+    coordinateGroups,
     maxApplications: Math.max(...points.map((p) => p.applicationCount), 1),
     populationLabel: `${points.length.toLocaleString("en-US")} Applicants · full eligible population`,
     measure: "Applicant portfolio size vs official initial contention exposure",
     xAxisLabel: "Represented applications (count)",
     yAxisLabel: "Distinct apps in official initial contention / Applicant apps",
     source: `Represented application rows · snapshot ${opts?.snapshotId ?? "active publication"}`,
-    contentionOverlayAvailable,
+    contentionOverlayAvailable: true,
+    plotIndependentOfTableFilters: true,
   };
 }
 
@@ -197,7 +268,7 @@ export function buildCompetitiveLandscapeVisual(input: {
       .map((c) => {
         const counterpartSetCount = orgSetByKey.get(c.organizationKey) ?? null;
         const drill = c.sharedSetIds?.[0]
-          ? `/contention?set=${encodeURIComponent(c.sharedSetIds[0])}`
+          ? contentionPageHref({ set: c.sharedSetIds[0] })
           : organizationProfileHref(c.organizationKey);
         return {
           kind: "organization" as const,

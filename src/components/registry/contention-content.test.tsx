@@ -260,6 +260,18 @@ describe("ContentionContent", () => {
     expect(detail).toHaveTextContent(/No public Main-RSP capability found|Relevant for RSP research|Public Main-RSP/i);
   });
 
+  it("keeps selected relationship when closing the detail drawer", async () => {
+    const user = userEvent.setup();
+    renderContention();
+    await user.click(screen.getByTestId("contention-row-10"));
+    const detail = await screen.findByTestId("contention-set-detail");
+    expect(screen.getByTestId("contention-relationship-graphic")).toBeInTheDocument();
+    await user.click(within(detail).getByLabelText("Close detail"));
+    expect(screen.queryByTestId("contention-set-detail")).not.toBeInTheDocument();
+    expect(screen.getByTestId("contention-relationship-graphic")).toBeInTheDocument();
+    expect(screen.getByTestId("contention-relationship-summary")).toHaveTextContent("#10");
+  });
+
   it("opens non-GoDaddy set without implying GoDaddy presence", async () => {
     renderContention({ initialView: "all", initialSet: "30" });
     const detail = await screen.findByTestId("contention-set-detail");

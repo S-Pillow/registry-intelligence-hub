@@ -161,4 +161,31 @@ describe("contention-visual", () => {
   it("returns unavailable relationship when no set is selected", () => {
     expect(buildContentionRelationshipVisual(null).status).toBe("unavailable");
   });
+
+  it("keeps crowded set membership exact without inventing edges", () => {
+    const members = Array.from({ length: 12 }, (_, i) =>
+      member({
+        applicationId: `A${i}`,
+        applicantLegalName: `Applicant ${String(i).padStart(2, "0")}`,
+        appliedForString: "agent",
+      }),
+    );
+    const visual = buildContentionRelationshipVisual(
+      set({ setId: "2", members }),
+    );
+    expect(visual.nodes).toHaveLength(12);
+    expect(visual.totalApplications).toBe(12);
+    expect(visual.distinctApplicants).toBe(12);
+  });
 });
+
+describe("contention relationship navigation paths", () => {
+  it("applicant profile hrefs remain app-relative for Next Link / withBasePath", async () => {
+    const { withBasePath, HUB_BASE_PATH } = await import("@/lib/hub-paths");
+    const { applicantProfileHref } = await import("@/lib/applicant-intelligence");
+    const href = applicantProfileHref("OPENAI OPCO, LLC");
+    expect(href.startsWith("/applicant?")).toBe(true);
+    expect(withBasePath(href)).toBe(`${HUB_BASE_PATH}${href}`);
+  });
+});
+

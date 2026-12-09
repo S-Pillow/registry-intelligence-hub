@@ -6,6 +6,7 @@ import {
   buildMarketConcentrationVisual,
   buildMarketHistoryVisual,
   buildMarketMovementVisual,
+  monthIndexToReportingPeriod,
 } from "@/lib/registry-market-visual";
 import {
   formatGrowthRatio,
@@ -20,6 +21,13 @@ import "@/components/registry/rih-vi05.css";
 function pct(share: number | null | undefined, digits = 1): string {
   if (share == null || !Number.isFinite(share)) return "—";
   return `${(share * 100).toFixed(digits)}%`;
+}
+
+function shortPeriodLabel(period: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(period);
+  if (!m) return period;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(m[2]) - 1] ?? m[2]} ${m[1].slice(2)}`;
 }
 
 export function MarketOverviewVisualPanels({
@@ -151,8 +159,9 @@ export function MarketOverviewVisualPanels({
           Comparable-period movement
         </h3>
         <p className="mt-1 text-sm text-slate-700">
-          Percentage growth is not volume opportunity. Absolute change is approximate from reported
-          MoM ratio × current base; missing periods are not interpolated.
+          Percentage growth is not volume opportunity. Absolute change uses the prior-period absolute
+          count when available; otherwise previous base ≈ current / (1 + MoM) and absolute ≈ current −
+          previous. Invalid MoM ratios are withheld. Missing periods are not interpolated.
         </p>
         {movement.status !== "available" ? (
           <p className="mt-3 text-sm text-slate-600">{movement.reason}</p>
@@ -164,7 +173,8 @@ export function MarketOverviewVisualPanels({
                   <th className="py-2 pr-3">TLD</th>
                   <th className="py-2 pr-3">Reported domains</th>
                   <th className="py-2 pr-3">MoM %</th>
-                  <th className="py-2">Approx. absolute Δ</th>
+                  <th className="py-2 pr-3">Prior base</th>
+                  <th className="py-2">Absolute Δ</th>
                 </tr>
               </thead>
               <tbody>
@@ -183,6 +193,12 @@ export function MarketOverviewVisualPanels({
                     </td>
                     <td className="rih-vi05-metric py-2 pr-3">
                       {formatGrowthRatio(row.monthOverMonthGrowth)}
+                    </td>
+                    <td className="rih-vi05-metric py-2 pr-3">
+                      {row.previousBase == null ? "—" : formatInteger(row.previousBase)}
+                      {row.absoluteChangeMethod === "reconstructed" ? (
+                        <span className="ml-1 text-[10px] text-slate-500">approx.</span>
+                      ) : null}
                     </td>
                     <td className="rih-vi05-metric py-2">
                       {row.approximateAbsoluteChange == null
@@ -209,10 +225,30 @@ export function MarketDetailHistoryVisual({
   if (history.status === "unavailable") return null;
 
   const w = 640;
-  const h = 160;
-  const pad = 16;
-  const points = history.points;
-  const max = Math.max(1, history.maxDomains);
+  const h = 200;
+  const padL = 52;
+  const padR = 16;
+  const padT = 12;
+  const padB = 36;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const span = Math.max(1, history.monthIndexMax - history.monthIndexMin);
+  const ySpan = Math.max(1, history.yMax - history.yMin);
+
+  const xFor = (monthIndex: number) =>
+    padL + ((monthIndex - history.monthIndexMin) / span) * plotW;
+  const yFor = (domains: number) =>
+    padT + plotH - ((domains - history.yMin) / ySpan) * plotH;
+
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => history.yMin + t * ySpan);
+  const xTickMonths: number[] = [];
+  const maxTicks = 6;
+  for (let i = 0; i < maxTicks; i += 1) {
+    const mi = Math.round(
+      history.monthIndexMin + (i / Math.max(1, maxTicks - 1)) * span,
+    );
+    if (!xTickMonths.includes(mi)) xTickMonths.push(mi);
+  }
 
   return (
     <section
@@ -225,50 +261,136 @@ export function MarketDetailHistoryVisual({
       {history.status === "insufficient" ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="market-history-insufficient">
           {history.reason}
-          {points.length === 1
-            ? ` Single observation: ${formatInteger(points[0]!.totalDomains)} domains (${points[0]!.periodLabel}).`
+          {history.availablePoints.length === 1
+            ? ` Single observation: ${formatInteger(history.availablePoints[0]!.totalDomains)} domains (${history.availablePoints[0]!.periodLabel}).`
             : ""}
         </p>
       ) : (
         <>
+          {history.yBaselineNote ? (
+            <p className="mt-2 text-xs text-slate-600" data-testid="market-history-baseline-note">
+              {history.yBaselineNote}
+            </p>
+          ) : null}
           <svg
             viewBox={`0 0 ${w} ${h}`}
-            className="mt-4 w-full"
+            className="mt-3 w-full"
             role="img"
-            aria-label="Historical domain counts by reporting period"
+            aria-label="Historical domain counts by reporting month with gaps shown"
             data-testid="market-history-chart"
           >
-            <polyline
-              fill="none"
-              stroke="#007d65"
-              strokeWidth="2.5"
-              points={points
-                .map((p, i) => {
-                  const x =
-                    pad + (i / Math.max(1, points.length - 1)) * (w - pad * 2);
-                  const y = h - pad - (p.totalDomains / max) * (h - pad * 2);
-                  return `${x},${y}`;
-                })
-                .join(" ")}
-            />
-            {points.map((p, i) => {
-              const x = pad + (i / Math.max(1, points.length - 1)) * (w - pad * 2);
-              const y = h - pad - (p.totalDomains / max) * (h - pad * 2);
-              return <circle key={p.reportingPeriod} cx={x} cy={y} r="4" fill="#0c2233" />;
+            {yTicks.map((v) => {
+              const y = yFor(v);
+              return (
+                <g key={`y-${v}`}>
+                  <line
+                    x1={padL}
+                    y1={y}
+                    x2={w - padR}
+                    y2={y}
+                    stroke="#e2e8f0"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={padL - 6}
+                    y={y + 3}
+                    textAnchor="end"
+                    className="fill-slate-500 text-[9px]"
+                  >
+                    {Math.round(v).toLocaleString("en-US")}
+                  </text>
+                </g>
+              );
             })}
+            {xTickMonths.map((mi) => {
+              const x = xFor(mi);
+              return (
+                <text
+                  key={`x-${mi}`}
+                  x={x}
+                  y={h - 10}
+                  textAnchor="middle"
+                  className="fill-slate-500 text-[9px]"
+                >
+                  {shortPeriodLabel(monthIndexToReportingPeriod(mi))}
+                </text>
+              );
+            })}
+            {/* Missing period markers */}
+            {history.series
+              .filter((p) => p.availability === "MISSING")
+              .map((p) => (
+                <line
+                  key={`gap-${p.monthIndex}`}
+                  x1={xFor(p.monthIndex)}
+                  y1={padT}
+                  x2={xFor(p.monthIndex)}
+                  y2={padT + plotH}
+                  stroke="#f1f5f9"
+                  strokeWidth="6"
+                  data-testid="market-history-gap"
+                />
+              ))}
+            {history.lineSegments.map((seg, segIdx) => {
+              if (seg.length < 2) {
+                const p = seg[0]!;
+                return (
+                  <circle
+                    key={`seg-pt-${segIdx}`}
+                    cx={xFor(p.monthIndex)}
+                    cy={yFor(p.totalDomains)}
+                    r="4"
+                    fill="#0c2233"
+                  />
+                );
+              }
+              const d = seg
+                .map((p, i) => `${i === 0 ? "M" : "L"} ${xFor(p.monthIndex)} ${yFor(p.totalDomains)}`)
+                .join(" ");
+              return (
+                <path
+                  key={`seg-${segIdx}`}
+                  d={d}
+                  fill="none"
+                  stroke="#007d65"
+                  strokeWidth="2.5"
+                  data-testid={`market-history-segment-${segIdx}`}
+                />
+              );
+            })}
+            {history.availablePoints.map((p) => (
+              <circle
+                key={p.reportingPeriod}
+                cx={xFor(p.monthIndex)}
+                cy={yFor(p.totalDomains)}
+                r="4"
+                fill="#0c2233"
+              >
+                <title>
+                  {p.periodLabel}: {p.totalDomains.toLocaleString("en-US")}
+                </title>
+              </circle>
+            ))}
           </svg>
-          <ul className="mt-2 flex flex-wrap gap-3 text-xs text-slate-600">
-            {points.map((p) => (
+          <ul className="mt-2 flex flex-wrap gap-3 text-xs text-slate-600" data-testid="market-history-legend">
+            {history.series.map((p) => (
               <li key={p.reportingPeriod}>
-                <span className="font-medium text-slate-800">{p.periodLabel}</span>:{" "}
-                <span className="rih-vi05-metric">{formatInteger(p.totalDomains)}</span>
+                <span className="font-medium text-slate-800">{p.periodLabel}</span>
+                {p.availability === "MISSING" || p.totalDomains == null ? (
+                  <span className="text-amber-800">: unavailable</span>
+                ) : (
+                  <>
+                    : <span className="rih-vi05-metric">{formatInteger(p.totalDomains)}</span>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         </>
       )}
       <p className="mt-2 text-[11px] text-slate-500">
-        Gaps in reporting periods are not interpolated. Source: {history.source}.
+        Observations are placed on the reporting-month calendar; line segments break across missing
+        periods (not interpolated). Source: {history.source}.
       </p>
     </section>
   );
