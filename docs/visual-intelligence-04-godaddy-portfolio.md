@@ -41,9 +41,17 @@ Forecast join uses Adjusted V2 primary (`real-data-v2`), selected/current string
 
 Command Center question “Where is GoDaddy Registry competing?” → `/godaddy` (Competitive Landscape nav remains active highlight).
 
-## Verified SCD publication figures (preview)
+## VI-04-M integrity corrections
 
-Active claim pin: `snap-aps-2026-applications-string-confirmation-v1` · observed `2026-11-19T03:14:23.180Z`
+- Declared scope and portfolio math now share one population (org-wide only when Organization snapshot pin matches; otherwise explicit focal-only).
+- Forecast joins require application-identity compatibility; withdrawn/unresolved strings are ineligible; no estimable strings → unavailable (not zero totals).
+- Composition segments use current SCD evidence separately from official initial contention; awards unsupported → null (not authoritative zero); missing contention overlay → null exposure.
+- Organization Jaccard requires a known counterpart set population (otherwise null).
+- Opening brief shows scale / exposure / conditional middle DUM; scenario comparison is proportional; contributor bars follow the selected band.
+
+## Verified SCD publication figures (post VI-04-M)
+
+Active claim pin: `snap-aps-2026-applications-string-confirmation-v1` · observed `2026-11-19`
 
 | Measure | Value |
 | --- | --- |
@@ -53,16 +61,12 @@ Active claim pin: `snap-aps-2026-applications-string-confirmation-v1` · observe
 | Distinct official sets touched | 56 |
 | Portfolio exposure | 56/77 = **72.73%** |
 | Round footprint | 56/226 = **24.78%** |
-| Award outcomes supported | no (0 awarded; date unavailable) |
-| Scope mode | `focal-applicant` (Organization concentration pin-incompatible with SCD) |
-
-### Competitive (Applicant grain)
-
-Top shared-set counterparts: Link Freedom Group Ltd (19, Jaccard 0.143), Intercap Registry Inc. (15, 0.171), XYZ.COM LLC (14, 0.126), Radix Technologies Inc SEZC (13, 0.157), ShortDot (Ireland) Limited (13, 0.194).
-
-Organization counterparts: unavailable under SCD pin (explicit UI notice).
+| Award outcomes supported | no (`awardedApplications: null`) |
+| Scope mode | `focal-applicant` (Organization pin incompatible with SCD) |
 
 ### Forecast join (Adjusted V2 primary · snapshot 2026-12-07)
+
+Eligibility correction did **not** change SCD totals versus VI-04: all 77 selected strings remained eligible; 76 estimated with compatible application IDs.
 
 | Band | Portfolio DUM (Σ estimated) |
 | --- | --- |
@@ -70,20 +74,19 @@ Organization counterparts: unavailable under SCD pin (explicit UI notice).
 | Middle | 449,038 |
 | High | 917,361 |
 
-Coverage: 76 estimated / 77 distinct selected (1 unestimated ≠ 0). Contested middle share 85.22%; uncontested 14.78%. Top middle contributors: `.hub` 46,462 (10.35%), `.therapy` 19,067, `.ops` 16,793, `.park` 14,249, `.ship` 14,162.
+Coverage: 76 estimated / 77 eligible (1 unestimated ≠ 0; 0 ineligible). Current SCD contested middle share 85.22%; uncontested 14.78%. Forecast-snapshot contested share 85.22% (separately labeled).
 
 ## Verification evidence
 
-Local rendered captures: `docs/assets/vi-04-godaddy-portfolio/`  
-Payload (local `next start` HTML): `/godaddy` ≈ 2.09 MB vs Command Center ≈ 9.8 MB and Forecast ≈ 3.45 MB on the same preview.
-
-Isolated verify: lint 0 errors; typecheck pass; tests 1,786 passed / 8 skipped after known `content-store` temp-sweep flake re-run; build includes `/godaddy`.
+Local rendered captures: `docs/assets/vi-04-godaddy-portfolio/` (includes `vi04m-*` opening / scenario / mobile).  
+Isolated `npm run verify`: pass (184 test files; `/godaddy` in build).
 
 ## Remaining limitations
 
-- Organization concentration / pair counterparts require a publication-compatible Organization pin; SCD preview correctly falls back to focal-Applicant scope with an explicit limitation.
-- Official award/launch dates unavailable in supported fields — stated plainly.
-- Portfolio DUM remains conditional/experimental with no cannibalization or award adjustment.
+- Live SCD publication remains focal-only because Organization resolution pin is Reveal Day — correct fail-closed behavior.
+- Multi-Applicant org-wide aggregation is verified via synthetic regression fixture (live GoDaddy confirmed mapping is still single Applicant).
+- Official award/launch dates unavailable in supported fields.
+- Portfolio DUM remains conditional/experimental.
 
 ## Unchanged
 

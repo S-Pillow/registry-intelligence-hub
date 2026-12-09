@@ -4,7 +4,10 @@
 
 import { loadPromotedClaimActualityState } from "@/lib/claim-actuality-server";
 import { loadHubRegistryData } from "@/lib/hub-registry-data-server";
-import { loadParticipantOverlays } from "@/lib/participant-intelligence-server";
+import {
+  loadOrganizationResolutionSnapshot,
+  loadParticipantOverlays,
+} from "@/lib/participant-intelligence-server";
 import { loadEvaluatedMainRspArtifact } from "@/lib/icann-evaluated-rsp";
 import { loadOrganizationConcentrationModel } from "@/lib/organization-concentration-server";
 import { loadOrganizationContentionPairModel } from "@/lib/organization-contention-pairs-server";
@@ -25,6 +28,7 @@ export async function loadGodaddyPortfolioViewModel(): Promise<LoadGodaddyPortfo
     const [
       registry,
       overlays,
+      organizationSnapshot,
       organizationConcentration,
       organizationContentionPairs,
       forecastResult,
@@ -32,6 +36,7 @@ export async function loadGodaddyPortfolioViewModel(): Promise<LoadGodaddyPortfo
     ] = await Promise.all([
       loadHubRegistryData(claim),
       loadParticipantOverlays(),
+      loadOrganizationResolutionSnapshot().catch(() => null),
       loadOrganizationConcentrationModel().catch(() => null),
       loadOrganizationContentionPairModel().catch(() => null),
       loadForecastAdjustedV2Catalog({ access: "primary" }).catch(
@@ -60,6 +65,7 @@ export async function loadGodaddyPortfolioViewModel(): Promise<LoadGodaddyPortfo
       document: registry.documentV2,
       overlays,
       rspArtifact: loadEvaluatedMainRspArtifact(),
+      organizationSnapshot,
       organizationConcentration,
       organizationContentionPairs,
       forecastCatalog,

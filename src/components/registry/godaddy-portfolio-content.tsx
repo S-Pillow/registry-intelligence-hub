@@ -95,14 +95,23 @@ export function GodaddyPortfolioContent({
         row.selectedCurrentString.toLowerCase().includes(q)
         || row.originalAppliedForString.toLowerCase().includes(q)
         || row.applicationId.toLowerCase().includes(q)
+        || row.applicantLegalName.toLowerCase().includes(q)
       );
     });
   }, [model.explorerRows, query, contentionOnly]);
 
   const scenarioTotal =
+    model.forecast.totals == null ? null : model.forecast.totals[scenario];
+
+  const maxScenario =
     model.forecast.totals == null
-      ? null
-      : model.forecast.totals[scenario];
+      ? 1
+      : Math.max(
+          1,
+          model.forecast.totals.low,
+          model.forecast.totals.middle,
+          model.forecast.totals.high,
+        );
 
   const maxCounterpart = Math.max(
     1,
@@ -114,13 +123,14 @@ export function GodaddyPortfolioContent({
   );
   const maxContributor = Math.max(
     1,
-    ...model.forecast.topContributors.map((c) => c.middle),
+    ...model.forecast.topContributors.map((c) => c[scenario]),
   );
 
   return (
     <div
       className="gd-portfolio min-h-screen"
       data-testid="godaddy-portfolio"
+      data-scope-mode={model.scope.mode}
       data-motion={motionReady ? "ready" : "pending"}
     >
       <HubStandaloneChrome
@@ -138,12 +148,77 @@ export function GodaddyPortfolioContent({
             GoDaddy Registry public portfolio
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#d7ebe4]/95">
-            An executive research view of{" "}
-            <strong>{model.focalApplicantLegalName}</strong> using public ICANN
-            application records, confirmed Organization mappings where available,
-            official initial contention, and experimental Adjusted V2 registration
-            scenarios.
+            Public-source research for{" "}
+            <strong>{model.focalApplicantLegalName}</strong>
+            {model.scope.organizationAvailable && model.scope.organizationName
+              ? ` within confirmed Organization ${model.scope.organizationName}`
+              : ""}
+            .
           </p>
+
+          <div
+            className="mt-5 grid gap-3 sm:grid-cols-3"
+            data-testid="gd-opening-metrics"
+          >
+            <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9ef0d2]/90">
+                Portfolio scale
+              </p>
+              <p className="gd-metric mt-1 text-2xl font-semibold text-white" data-testid="gd-stat-apps">
+                {formatCount(model.composition.applicationsFiled)}
+              </p>
+              <p className="mt-1 text-xs text-[#d7ebe4]/85">
+                applications · {formatCount(model.composition.distinctSelectedCurrentStrings)}{" "}
+                distinct selected strings
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9ef0d2]/90">
+                Competitive exposure
+              </p>
+              <p
+                className="gd-metric mt-1 text-2xl font-semibold text-white"
+                data-testid="gd-opening-exposure"
+              >
+                {model.composition.contentionOverlayAvailable
+                  ? pct(model.composition.portfolioExposureShare, 1)
+                  : "—"}
+              </p>
+              <p className="mt-1 text-xs text-[#d7ebe4]/85" data-testid="gd-exposure-takeaway">
+                {model.composition.contentionOverlayAvailable
+                  ? `${formatCount(model.composition.applicationsInOfficialInitialContention)} in official initial contention · footprint ${pct(model.composition.roundFootprintShare, 1)}`
+                  : "Official contention overlay unavailable — exposure not reported as zero"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9ef0d2]/90">
+                Conditional middle DUM
+              </p>
+              <p
+                className="gd-metric mt-1 text-2xl font-semibold text-white"
+                data-testid="gd-opening-middle-dum"
+              >
+                {model.forecast.status === "available" && model.forecast.totals
+                  ? formatCount(model.forecast.totals.middle)
+                  : "—"}
+              </p>
+              <p className="mt-1 text-xs text-[#d7ebe4]/85">
+                {model.forecast.status === "available"
+                  ? `experimental · snapshot ${model.forecast.snapshotDate ?? "—"}`
+                  : "scenarios unavailable for eligible strings"}
+              </p>
+            </div>
+          </div>
+
+          {model.scope.limitation ? (
+            <p
+              className="mt-4 rounded-lg border border-amber-200/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-50"
+              data-testid="gd-scope-limitation"
+            >
+              {model.scope.limitation}
+            </p>
+          ) : null}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href={model.hrefs.applicantProfile}
@@ -169,20 +244,23 @@ export function GodaddyPortfolioContent({
               Contention exposure
             </Link>
           </div>
-          {model.scope.limitation ? (
-            <p
-              className="mt-4 rounded-lg border border-amber-200/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-50"
-              data-testid="gd-scope-limitation"
-            >
-              {model.scope.limitation}
-            </p>
-          ) : null}
         </header>
 
-        {/* Identity scope */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-identity">
-          <h2 className="gd-display text-xl font-semibold">Public portfolio identity</h2>
-          <p className="mt-1 text-sm text-slate-700">
+        <details
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-identity"
+        >
+          <summary className="cursor-pointer list-none">
+            <h2 className="gd-display text-xl font-semibold">Public portfolio identity</h2>
+            <p className="mt-1 text-sm text-slate-700">
+              Scope mode: <span className="font-medium">{model.scope.mode}</span>
+              {" · "}
+              {formatCount(model.scope.includedLegalEntities.length)} included legal entit
+              {model.scope.includedLegalEntities.length === 1 ? "y" : "ies"}
+              . Expand for evidence and entity list.
+            </p>
+          </summary>
+          <p className="mt-3 text-sm text-slate-700">
             Focal Applicant is exact legal-name match. Related entities appear only through
             confirmed, publication-compatible Organization mappings — never name similarity.
           </p>
@@ -190,7 +268,10 @@ export function GodaddyPortfolioContent({
             {model.scope.includedLegalEntities.map((e) => (
               <li key={e.legalName} className="flex flex-wrap items-baseline justify-between gap-2">
                 <span>
-                  <Link href={e.profileHref} className="font-semibold text-[#006a56] underline-offset-2 hover:underline">
+                  <Link
+                    href={e.profileHref}
+                    className="font-semibold text-[#006a56] underline-offset-2 hover:underline"
+                  >
                     {e.legalName}
                   </Link>{" "}
                   <span className="text-xs uppercase tracking-wide text-slate-500">
@@ -209,22 +290,37 @@ export function GodaddyPortfolioContent({
               ? ` · org hash ${model.scope.organizationSnapshotHash.slice(0, 12)}…`
               : ""}
           </p>
-        </section>
+        </details>
 
-        {/* Composition */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-composition">
+        <section
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-composition"
+        >
           <h2 className="gd-display text-xl font-semibold">Portfolio composition</h2>
           <p className="mt-1 text-sm text-slate-700">
-            Selected/current strings use accepted replacement semantics — original and replacement
-            are alternatives, not independent opportunities. Uncontested status is not an award.
+            Selected/current strings use accepted replacement semantics. Official initial
+            contention membership is distinct from current SCD contention evidence. Uncontested
+            status is not an award.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(
               [
-                ["Applications filed", model.composition.applicationsFiled, "gd-stat-apps"],
-                ["Distinct selected strings", model.composition.distinctSelectedCurrentStrings, "gd-stat-selected"],
-                ["In official initial contention", model.composition.applicationsInOfficialInitialContention, "gd-stat-contested"],
-                ["Official sets touched", model.composition.distinctOfficialContentionSetsTouched, "gd-stat-sets"],
+                ["Applications filed", model.composition.applicationsFiled, "gd-stat-apps-detail"],
+                [
+                  "Distinct selected strings",
+                  model.composition.distinctSelectedCurrentStrings,
+                  "gd-stat-selected",
+                ],
+                [
+                  "Official initial contention",
+                  model.composition.applicationsInOfficialInitialContention,
+                  "gd-stat-contested",
+                ],
+                [
+                  "Official sets touched",
+                  model.composition.distinctOfficialContentionSetsTouched,
+                  "gd-stat-sets",
+                ],
               ] as const
             ).map(([label, value, id]) => (
               <div key={id} className="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-3">
@@ -237,17 +333,6 @@ export function GodaddyPortfolioContent({
               </div>
             ))}
           </div>
-          <p className="mt-3 text-sm text-slate-800" data-testid="gd-exposure-takeaway">
-            Portfolio exposure:{" "}
-            <strong className="gd-metric">{pct(model.composition.portfolioExposureShare, 1)}</strong>{" "}
-            of focal applications sit in ≥1 official initial contention set. Round footprint:{" "}
-            <strong className="gd-metric">{pct(model.composition.roundFootprintShare, 1)}</strong> of
-            official sets
-            {model.composition.officialSetPopulation != null
-              ? ` (${formatCount(model.composition.distinctOfficialContentionSetsTouched)} / ${formatCount(model.composition.officialSetPopulation)})`
-              : ""}
-            .
-          </p>
           <div className="mt-4" data-testid="gd-composition-graphic">
             <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
               {model.compositionSegments.map((seg, i) => (
@@ -256,7 +341,9 @@ export function GodaddyPortfolioContent({
                   className="gd-seg h-3"
                   style={{
                     width: `${seg.share * 100}%`,
-                    backgroundColor: ["#007d65", "#0c2233", "#94a3b8", "#cbd5e1"][i % 4],
+                    backgroundColor: ["#007d65", "#0c2233", "#94a3b8", "#cbd5e1", "#64748b", "#e2e8f0"][
+                      i % 6
+                    ],
                   }}
                   title={`${seg.label}: ${seg.count}`}
                 />
@@ -272,9 +359,9 @@ export function GodaddyPortfolioContent({
             </ul>
           </div>
           <Provenance
-            measure="Focal Applicant portfolio composition"
+            measure="Declared portfolio population composition"
             unit="applications / distinct selected strings"
-            denominator={`${formatCount(model.composition.applicationsFiled)} focal applications`}
+            denominator={`${formatCount(model.composition.applicationsFiled)} applications in declared scope (${model.scope.mode})`}
             source={`Publication snapshot ${model.applicationSnapshotId}`}
             observed={formatDate(model.observedAt)}
             testId="gd-composition-provenance"
@@ -282,17 +369,25 @@ export function GodaddyPortfolioContent({
           {!model.composition.awardOutcomesSupported ? (
             <p className="mt-2 text-xs text-slate-500" data-testid="gd-award-unavailable">
               Official award / launch-date outcomes are not established in the active publication
-              for this portfolio ({formatCount(model.composition.awardedApplications)} awarded rows).
+              for this portfolio — award count is not reported as zero.
             </p>
-          ) : null}
+          ) : (
+            <p className="mt-2 text-xs text-slate-500" data-testid="gd-award-count">
+              Awarded applications (authoritative outcome fields):{" "}
+              {formatCount(model.composition.awardedApplications)}
+            </p>
+          )}
         </section>
 
-        {/* Competitive workspace */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-competitive">
+        <section
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-competitive"
+        >
           <h2 className="gd-display text-xl font-semibold">Competitive intelligence</h2>
           <p className="mt-1 text-sm text-slate-700">
-            Shared official initial contention sets — not award probability. Applicant and
-            Organization measures stay separate.
+            Shared official initial contention sets — not award probability. Applicant counterpart
+            metrics stay focal-Applicant grain; Organization metrics require compatible confirmed
+            Organization scope.
           </p>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             <div data-testid="gd-applicant-counterparts">
@@ -303,11 +398,15 @@ export function GodaddyPortfolioContent({
                 {model.applicantCounterparts.slice(0, 8).map((c) => (
                   <li key={c.name} className="text-xs">
                     <div className="flex justify-between gap-2">
-                      <Link href={c.profileHref} className="truncate font-medium text-slate-800 underline-offset-2 hover:underline">
+                      <Link
+                        href={c.drilldownHref}
+                        className="truncate font-medium text-slate-800 underline-offset-2 hover:underline"
+                      >
                         {c.name}
                       </Link>
                       <span className="gd-metric shrink-0 text-slate-600">
-                        {c.sharedSetCount} sets · J={c.jaccard == null ? "—" : c.jaccard.toFixed(2)}
+                        {c.sharedSetCount} sets · J=
+                        {c.jaccard == null ? "—" : c.jaccard.toFixed(2)}
                       </span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-slate-100">
@@ -325,19 +424,26 @@ export function GodaddyPortfolioContent({
                 Confirmed Organizations sharing competition
               </h3>
               {model.organizationCounterparts.length === 0 ? (
-                <p className="mt-2 text-sm text-slate-600" data-testid="gd-org-counterparts-unavailable">
-                  Confirmed Organization counterparts unavailable for this session.
+                <p
+                  className="mt-2 text-sm text-slate-600"
+                  data-testid="gd-org-counterparts-unavailable"
+                >
+                  Confirmed Organization counterparts unavailable for this session scope.
                 </p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {model.organizationCounterparts.slice(0, 8).map((c) => (
                     <li key={c.name} className="text-xs">
                       <div className="flex justify-between gap-2">
-                        <Link href={c.profileHref} className="truncate font-medium text-slate-800 underline-offset-2 hover:underline">
+                        <Link
+                          href={c.drilldownHref}
+                          className="truncate font-medium text-slate-800 underline-offset-2 hover:underline"
+                        >
                           {c.name}
                         </Link>
                         <span className="gd-metric shrink-0 text-slate-600">
-                          {c.sharedSetCount} sets · J={c.jaccard == null ? "—" : c.jaccard.toFixed(2)}
+                          {c.sharedSetCount} sets · J=
+                          {c.jaccard == null ? "—" : c.jaccard.toFixed(2)}
                         </span>
                       </div>
                       <div className="mt-1 h-2 rounded-full bg-slate-100">
@@ -370,15 +476,20 @@ export function GodaddyPortfolioContent({
           <Provenance
             measure="Counterpart frequency and Jaccard overlap on official initial contention sets"
             unit="shared sets / union of distinct set footprints"
-            denominator={`Focal sets touched = ${formatCount(model.composition.distinctOfficialContentionSetsTouched)}`}
+            denominator={`Focal Applicant sets touched = ${formatCount(
+              model.applicantCounterparts[0]?.focalSetCount
+                ?? model.composition.distinctOfficialContentionSetsTouched,
+            )}; Organization Jaccard omitted when counterpart set population is unknown`}
             source={`Publication ${model.applicationSnapshotId}; Organization pairs when available`}
             observed={formatDate(model.observedAt)}
             testId="gd-competitive-provenance"
           />
         </section>
 
-        {/* Forecast scenarios */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-forecast">
+        <section
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-forecast"
+        >
           <h2 className="gd-display text-xl font-semibold">
             Experimental portfolio registration scenarios
           </h2>
@@ -413,35 +524,47 @@ export function GodaddyPortfolioContent({
                 domain-under-management units · 4-year experimental horizon · snapshot{" "}
                 {model.forecast.snapshotDate ?? "—"}.
               </p>
-              <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-[11px] uppercase text-slate-500">Low</dt>
-                  <dd className="gd-metric text-lg font-semibold" data-testid="gd-dum-low">
-                    {formatCount(model.forecast.totals.low)}
-                  </dd>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-[11px] uppercase text-slate-500">Middle</dt>
-                  <dd className="gd-metric text-lg font-semibold" data-testid="gd-dum-middle">
-                    {formatCount(model.forecast.totals.middle)}
-                  </dd>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-[11px] uppercase text-slate-500">High</dt>
-                  <dd className="gd-metric text-lg font-semibold" data-testid="gd-dum-high">
-                    {formatCount(model.forecast.totals.high)}
-                  </dd>
-                </div>
-              </dl>
+              <div className="mt-4 space-y-2" data-testid="gd-scenario-proportional">
+                {(["low", "middle", "high"] as const).map((band) => {
+                  const value = model.forecast.totals![band];
+                  return (
+                    <div key={band} className="text-xs">
+                      <div className="mb-1 flex justify-between gap-2">
+                        <span className="font-semibold uppercase tracking-wide text-slate-600">
+                          {band}
+                        </span>
+                        <span className="gd-metric" data-testid={`gd-dum-${band}`}>
+                          {formatCount(value)}
+                        </span>
+                      </div>
+                      <div className="h-3 rounded-full bg-slate-100" role="presentation">
+                        <div
+                          className={`gd-bar h-3 rounded-full ${
+                            band === scenario ? "bg-[#007d65]" : "bg-[#94a3b8]"
+                          }`}
+                          style={{ width: `${(value / maxScenario) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
               <p className="mt-3 text-sm text-slate-700" data-testid="gd-forecast-coverage">
                 Coverage: {formatCount(model.forecast.estimatedStringCount)} estimated /{" "}
-                {formatCount(model.forecast.includedDistinctStrings)} distinct selected strings (
-                {formatCount(model.forecast.unestimatedStringCount)} unestimated — unknown, not
-                zero). Contested middle share {pct(model.forecast.contestedMiddleShare)};
+                {formatCount(model.forecast.eligibleDistinctStrings)} eligible distinct selected
+                strings ({formatCount(model.forecast.unestimatedStringCount)} unestimated —
+                unknown, not zero; {formatCount(model.forecast.ineligibleStringCount)} ineligible).
+                Current SCD contested middle share {pct(model.forecast.contestedMiddleShare)};
                 uncontested {pct(model.forecast.uncontestedMiddleShare)}; unknown contention{" "}
-                {pct(model.forecast.unknownContentionMiddleShare)}.
+                {pct(model.forecast.unknownContentionMiddleShare)}. Forecast-snapshot contested
+                middle share {pct(model.forecast.forecastSnapshotContestedMiddleShare)} (catalog
+                flag; separate from current SCD evidence).
               </p>
-              <ul className="mt-4 space-y-2" data-testid="gd-forecast-contributors">
+              <p className="mt-2 text-xs text-slate-500" data-testid="gd-contributor-band-note">
+                Contributor bars use the <strong>{scenario}</strong> scenario band (same selection
+                as the conditional total above).
+              </p>
+              <ul className="mt-3 space-y-2" data-testid="gd-forecast-contributors">
                 {model.forecast.topContributors.map((c) => (
                   <li key={c.stringLabel} className="text-xs">
                     <div className="flex justify-between gap-2">
@@ -456,13 +579,13 @@ export function GodaddyPortfolioContent({
                         <span className="font-semibold text-slate-800">.{c.stringLabel}</span>
                       )}
                       <span className="gd-metric">
-                        {formatCount(c.middle)} · {pct(c.shareOfMiddle)}
+                        {formatCount(c[scenario])} · {pct(c.shareOfMiddle)} of middle
                       </span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-slate-100">
                       <div
                         className="gd-bar h-2 rounded-full bg-[#007d65]"
-                        style={{ width: `${(c.middle / maxContributor) * 100}%` }}
+                        style={{ width: `${(c[scenario] / maxContributor) * 100}%` }}
                       />
                     </div>
                   </li>
@@ -471,7 +594,7 @@ export function GodaddyPortfolioContent({
               <Provenance
                 measure="Sum of per-string Adjusted V2 estimated DUM across distinct eligible selected/current strings"
                 unit="domain-under-management (experimental ~4-year)"
-                denominator={`${formatCount(model.forecast.estimatedStringCount)} estimated strings (missing estimates excluded, not zeroed)`}
+                denominator={`${formatCount(model.forecast.estimatedStringCount)} estimated strings (missing/ineligible excluded, not zeroed)`}
                 source={`${model.forecast.measuredDemandSourceId ?? "Adjusted V2"} · ${model.forecast.snapshotDate ?? "snapshot unknown"}`}
                 observed={formatDate(model.forecast.snapshotDate)}
                 testId="gd-forecast-provenance"
@@ -480,8 +603,10 @@ export function GodaddyPortfolioContent({
           )}
         </section>
 
-        {/* Recent developments */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-changes">
+        <section
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-changes"
+        >
           <h2 className="gd-display text-xl font-semibold">Recent public monitoring</h2>
           <p className="mt-1 text-sm text-slate-700">
             {model.changeIntel.primaryMessage
@@ -502,14 +627,16 @@ export function GodaddyPortfolioContent({
           </p>
         </section>
 
-        {/* Explorer */}
-        <section className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5" data-testid="gd-explorer">
+        <section
+          className="gd-panel rounded-2xl border border-slate-200/80 bg-white p-5"
+          data-testid="gd-explorer"
+        >
           <h2 className="gd-display text-xl font-semibold">Portfolio explorer</h2>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by string or application id"
+              placeholder="Filter by string, applicant, or application id"
               className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm"
               data-testid="gd-explorer-search"
               aria-label="Filter portfolio rows"
@@ -529,6 +656,7 @@ export function GodaddyPortfolioContent({
               <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="py-2 pr-3">Selected string</th>
+                  <th className="py-2 pr-3">Applicant</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2 pr-3">Contention</th>
                   <th className="py-2 pr-3">Competitors</th>
@@ -547,6 +675,7 @@ export function GodaddyPortfolioContent({
                         </span>
                       ) : null}
                     </td>
+                    <td className="py-2 pr-3">{row.applicantLegalName}</td>
                     <td className="py-2 pr-3">{row.applicationStatus ?? "—"}</td>
                     <td className="py-2 pr-3">
                       {row.inInitialContention ? "initial" : "—"} / {row.scdContentionStatus}
@@ -555,7 +684,9 @@ export function GodaddyPortfolioContent({
                     <td className="py-2 pr-3">
                       {row.forecastStatus}
                       {row.estimatedDumMiddle != null ? (
-                        <span className="gd-metric block">{formatCount(row.estimatedDumMiddle)}</span>
+                        <span className="gd-metric block">
+                          {formatCount(row.estimatedDumMiddle)}
+                        </span>
                       ) : null}
                     </td>
                     <td className="py-2">
