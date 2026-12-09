@@ -29,6 +29,7 @@ import {
   isDecemberRealDataV2Evidence,
 } from "@/lib/forecast-real-data-v2-release";
 import { formatForecastSnapshotDateLabel } from "@/components/registry/forecast-methodology-disclosure";
+import { buildWorkedExampleOptions } from "@/lib/forecast-worked-example-options";
 import "@/components/registry/forecast-vi02.css";
 
 function formatCount(value: number | null | undefined): string {
@@ -87,9 +88,12 @@ export function ForecastAdjustedV2OverviewContent({
     () => new Map(catalog.strings.map((row) => [row.stringLabel, row] as const)),
     [catalog.strings],
   );
-  const hubRow = byLabel.get("hub") ?? catalog.strings.find((row) => row.stringLabel === "hub") ?? null;
-  const [workedLabel, setWorkedLabel] = useState(hubRow?.stringLabel ?? catalog.strings[0]?.stringLabel ?? "");
-  const workedRow = byLabel.get(workedLabel) ?? hubRow;
+  const hubRow = byLabel.get("hub") ?? null;
+  const defaultWorkedLabel = hubRow?.stringLabel ?? catalog.strings[0]?.stringLabel ?? "";
+  const [workedLabel, setWorkedLabel] = useState(defaultWorkedLabel);
+  // Keep select value and calculation row strictly synchronized — never silently
+  // fall back to .hub while the control shows a different string.
+  const workedRow = workedLabel ? byLabel.get(workedLabel) ?? null : null;
 
   const baseRows = useMemo(() => toTableRows(catalog), [catalog]);
   const [query, setQuery] = useState("");
@@ -194,7 +198,7 @@ export function ForecastAdjustedV2OverviewContent({
             showDecemberCoverage={showDecemberCoverage}
           />
 
-          {workedRow ? (
+          {catalog.strings.length > 0 ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
@@ -205,38 +209,34 @@ export function ForecastAdjustedV2OverviewContent({
                     onChange={(event) => setWorkedLabel(event.target.value)}
                     data-testid="forecast-worked-example-select"
                   >
-                    {(() => {
-                      const preferred = new Set(
-                        ["hub", workedLabel].filter(Boolean) as string[],
-                      );
-                      const estimated = catalog.strings.filter(
-                        (row) => row.estimatedDum != null || preferred.has(row.stringLabel),
-                      );
-                      const head = estimated.filter((row) => preferred.has(row.stringLabel));
-                      const rest = estimated
-                        .filter((row) => !preferred.has(row.stringLabel))
-                        .slice(0, 80);
-                      return [...head, ...rest].map((row) => (
-                        <option key={row.stringLabel} value={row.stringLabel}>
-                          {row.extension}
-                        </option>
-                      ));
-                    })()}
+                    {buildWorkedExampleOptions(catalog.strings, workedLabel).map((row) => (
+                      <option key={row.stringLabel} value={row.stringLabel}>
+                        {row.extension}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <p className="pb-2 text-xs text-slate-500">
                   Defaults to .hub when present. Values follow the accepted Adjusted V2 model.
                 </p>
               </div>
-              <ForecastCalculationFlow row={workedRow} />
-              <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 sm:px-7">
-                <ForecastScenarioRange
-                  scenarios={workedRow.estimatedDum}
-                  measuredDomainCount={workedRow.measuredDomainCount}
-                  extension={workedRow.extension}
-                  snapshotDate={catalog.snapshotDate}
-                />
-              </div>
+              {workedRow ? (
+                <>
+                  <ForecastCalculationFlow row={workedRow} />
+                  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 sm:px-7">
+                    <ForecastScenarioRange
+                      scenarios={workedRow.estimatedDum}
+                      measuredDomainCount={workedRow.measuredDomainCount}
+                      extension={workedRow.extension}
+                      snapshotDate={catalog.snapshotDate}
+                    />
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-slate-600" data-testid="forecast-worked-example-missing">
+                  No Adjusted V2 row is available for the selected string.
+                </p>
+              )}
             </div>
           ) : null}
 
