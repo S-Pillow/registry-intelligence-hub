@@ -3,7 +3,7 @@
 **Status:** Isolated comparative evaluation complete. **Not** a production data refresh.  
 **Recommendation:** **B — Adopt with qualifications** (interpretation notes required before any publication replacement).  
 **Evaluated:** 2026-12-08 UTC  
-**Production remains on:** ActiveDNS snapshot **2026-11-07** / aggregate SHA `70d5b837…bbb11c`
+**Production remains on:** ActiveDNS snapshot **2026-11-07** / aggregate SHA `70d5b837…d35a1`
 
 Attribution: **Source: ActiveDNS — https://activedns.net/**
 
@@ -72,7 +72,24 @@ All seven headers report `Generated: 2026-12-07` and matching declared domain co
 | Candidate inventory | Same DATA-02 recipe: forecast units ∪ historic cohort labels → **1,166** labels |
 | Applications snapshot | Existing `.data/reveal-2026/browser/applications-browser-v2.json` |
 | Runtime | ~4.1 minutes wall clock (`nice -n 15`); RIH PM2 remained healthy |
-| Disk | Host had ~7–8 GiB free; compressed panel ~575 MiB; no full decompression to disk |
+| Disk | ~6.8 GiB free after download; compressed panel ~575 MiB; no full decompression to disk |
+
+### Execution boundary (shared production host)
+
+DATA-03 acquisition and suffix-demand processing ran on the **shared production VPS** (`/root/…` host that also serves `registry-intelligence-hub`).
+
+The original DATA-03 scope required separate authorization before resource-intensive processing on that host. **This execution is not characterized as compliant with that restriction.** It is recorded here as a documentation correction and process lesson.
+
+Observed controls / outcomes during that run:
+
+- Sequential seven-TLD acquisition only (not the full ActiveDNS inventory)
+- Processing under `nice -n 15`
+- Approximate **4.1-minute** counter runtime
+- Reported PM2 health for `registry-intelligence-hub` during the run
+- Approximately **6.8 GiB** remaining disk after download
+- **No** production artifact, selector, build, restart, or deployment changes
+
+**Future large acquisitions and processing require an explicit resource and execution-location decision** before work begins.
 
 ### Candidate aggregate (not production)
 
@@ -129,19 +146,32 @@ ASCII normalization, second-level literal suffix matching, duplicate handling, a
 
 ## 6. Raw / normalized demand comparison
 
-Across 1,166 comparable labels:
+Across **1,166** comparable labels (complete November↔December intersection):
 
-| Metric | Value |
+| Cohort | Count |
 | --- | ---: |
-| Panel declared expansion | **+54.6%** |
-| Median label measured % Δ | **+53.9%** |
-| Mean label measured % Δ | **+57.4%** |
-| Labels within ±10 pp of panel % Δ | **889 / 1,162** with defined % Δ |
+| Both positive (November count > 0) | **1,154** |
 | Newly positive (0 → >0) | **4** (`flagscape`, `tvasahi`, two punycode labels) — each to **1** match |
-| Still zero | **8** |
-| Median Δ matches / million panel domains | **≈ −0.04** (slightly **lower** normalized frequency on median) |
+| Still zero (0 → 0) | **8** |
+| Total | **1,166** |
 
-Largest absolute measured increases are dominated by already-large morphological/short strings (e.g. `.ion` +703,982 / +55.5%, `.ent` +291,449 / +56.4%).
+### Percentage-change denominator
+
+Percentage change from a **zero November baseline is undefined**, including zero-to-zero cases.
+
+An earlier draft incorrectly treated **1,162** rows as having defined percentage changes (it included the eight zero-to-zero labels as `0%`). Reconciled against existing `compare/comparison.json`:
+
+| Metric | Corrected value | Denominator |
+| --- | ---: | --- |
+| Panel declared expansion | **+54.6%** | Seven-TLD declared domain sums |
+| Median label measured % Δ | **+53.9%** | **1,154** labels with November count **> 0** |
+| Mean label measured % Δ | **+57.8%** | **1,154** labels with November count **> 0** |
+| Labels within ±10 pp of panel % Δ | **889 / 1,154** (**77.0%**) | Same **1,154** defined-% cohort vs panel **+54.6%** |
+| Median Δ matches / million panel domains | **≈ −0.04** | All labels with both per-million values |
+
+The mean rises slightly versus the draft (**+57.4% → +57.8%**) only because eight spurious `0%` zero-baseline rows were removed. Ranking stability, focus-label behavior, and **Recommendation B** are unchanged.
+
+Largest absolute measured increases remain dominated by already-large morphological/short strings (e.g. `.ion` +703,982 / +55.5%, `.ent` +291,449 / +56.4%).
 
 **Do not** sum suffix-match counts across labels as unique domains; one FQDN can match multiple candidates.
 
@@ -228,24 +258,30 @@ Top-six order is **unchanged**. Remaining Top-20 movement is mostly adjacent swa
 
 ### Recommendation
 
-**B — Adopt with qualifications.**
+**B — Adopt with qualifications** (accepted evaluation outcome; unchanged by the percentage-denominator correction).
 
-The December panel is verified, comparable, and useful. Replacement of the accepted November aggregate should not occur without:
+The December panel is verified, comparable, and useful. **No December publication is authorized by DATA-03 / DATA-03A.**
 
-1. Explicit operator authorization for publication refresh.
-2. Prominent UI/docs notes that absolute level shifts reflect **expanded ActiveDNS observation coverage** (~+55% panel domains), not validated registration-growth.
-3. Retention of the November aggregate SHA as a rollback/comparability reference.
-4. A separate ticket for publication artifact regeneration / selector changes.
+Until a separate publication ticket is authorized: **retain the November 7 baseline in production.**
 
-Until then: **retain the November 7 baseline in production.**
+### Accepted publication direction (decision record)
+
+When a future release is separately authorized, the accepted direction is:
+
+1. **Adopt December measured counts directly** into the published Forecast evidence (do not scale or rebase raw counts).
+2. **Retain normalized match frequencies** (e.g. matches per million panel domains) as **comparative analytical evidence**, not as a substitute published forecast scale.
+3. **Do not normalize published forecasts back to November panel size.**
+4. **Retain November evidence** (`70d5b837…d35a1`, snapshot `2026-11-07`) as an **immutable reference and rollback option**.
+5. Include **prominent observation-coverage disclosures** explaining absolute level shifts.
+6. **Preserve all accepted forecasting assumptions** (purity profiles, 22-string watchlist, shelf multipliers, eligibility/withholding, historic context).
 
 ---
 
 ## 9. Proposed follow-up (only if authorized)
 
-1. Draft publication-refresh ticket with interpretation copy and dual-snapshot comparison disclosure.
-2. Decide whether to keep November as a frozen “baseline panel” alongside December.
-3. Add operator runbook notes for disk/PoW sequential acquisition on the shared host.
+1. Separate publication-refresh ticket implementing the decision record above (artifact regeneration + disclosures).
+2. Keep November pinned as an immutable reference alongside December.
+3. Require an explicit resource / execution-location decision before another large ActiveDNS acquisition or counter run on the shared host.
 4. Optionally quantify per-TLD contribution to each focus string’s measured delta.
 
 ---

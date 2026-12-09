@@ -36,7 +36,8 @@ One prominent attribution per answer or dataset is sufficient.
 
 - Do not misrepresent historical observations as verified current DNS records.
 - Where practical, keep observation timestamps with the data.
-- Forecast UI retains snapshot date **November 7, 2026** (`2026-11-07`) and six-TLD mid-panel scope.
+- Forecast UI retains production snapshot date **November 7, 2026** (`2026-11-07`).
+- Accepted Forecast demand **reference panel** is the seven-TLD set: `.com`, `.net`, `.org`, `.info`, `.biz`, `.app`, `.dev` (DATA-02 onward; mid-panel-only history remains documented for earlier releases).
 
 ## Operator acceptance (production)
 
@@ -57,7 +58,7 @@ Private host record path (not in git):
 | --- | --- |
 | Clear ActiveDNS attribution | Yes — methodology disclosure cites **Source: ActiveDNS — https://activedns.net/** |
 | Link to https://activedns.net/ | Yes |
-| Snapshot / historical context | Yes — snapshot date and mid-panel TLD list; `.com` not represented |
+| Snapshot / historical context | Yes — snapshot date **2026-11-07** and seven-TLD reference panel including `.com` |
 | No raw domain list redistribution in the product artifact | Yes — release package excludes domain lists |
 
 ## Material unresolved licensing issue?
