@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Ops-owned monitoring-status writer for Change Intelligence scheduler (VI-01B-R).
+# Intentionally does NOT execute application checkout Node/tsx code.
+# Used by the refresh wrapper for pre-CLI failures (including integrity rejection).
+set -euo pipefail
+
+REPO="${RIH_CHANGE_INTEL_REPO:-/root/registry_hub}"
+OUTCOME=""
+FAILURE_CLASS=""
+ATTEMPTED_AT=""
+SUCCESSFUL_CHECK_AT=""
+
+usage() {
+  cat <<'EOF'
+Usage:
+  rih-change-intel-record-attempt --outcome success|failure|unknown [--failure-class <class>] [--repo <path>] [--attempted-at <iso>] [--successful-check-at <iso>]
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --outcome) OUTCOME="${2:-}"; shift 2 ;;
+    --failure-class) FAILURE_CLASS="${2:-}"; shift 2 ;;
+    --repo) REPO="${2:-}"; shift 2 ;;
+    --attempted-at) ATTEMPTED_AT="${2:-}"; shift 2 ;;
+    --successful-check-at) SUCCESSFUL_CHECK_AT="${2:-}"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "FAIL: unknown argument: $1" >&2; usage >&2; exit 1 ;;
+  esac
+done
+
+if [[ "$OUTCOME" != "success" && "$OUTCOME" != "failure" && "$OUTCOME" != "unknown" ]]; then
+  echo "FAIL: --outcome must be success|failure|unknown" >&2
+  exit 1
+fi
+
+case "$FAILURE_CLASS" in
+  ""|integrity|lock|not_initialized|acquisition|persistence|other) ;;
+  *)
+    echo "FAIL: invalid --failure-class" >&2
+    exit 1
+    ;;
+esac
+
+if [[ "$OUTCOME" == "failure" && -z "$FAILURE_CLASS" ]]; then
+  FAILURE_CLASS="other"
+fi
+if [[ "$OUTCOME" != "failure" ]]; then
+  FAILURE_CLASS=""
+fi
+
+ATTEMPTED_AT="${ATTEMPTED_AT:-$(date -u +"%Y-%m-%dT%H:%M:%SZ")}"
+
+python3 - "$REPO" "$OUTCOME" "$FAILURE_CLASS" "$ATTEMPTED_AT" "$SUCCESSFUL_CHECK_AT" <<'PY'
+import json
+import os
+import sys
+import tempfile
+
+repo, outcome, failure_class, attempted_at, successful_check_at = sys.argv[1:6]
+status_dir = os.path.join(repo, ".data", "change-intel")
+status_path = os.path.join(status_dir, "monitoring-status.json")
+os.makedirs(status_dir, exist_ok=True)
+
+summaries = {
+    "integrity": "Release integrity check rejected the production checkout.",
+    "lock": "Another Change Intelligence refresh already holds the lock.",
+    "not_initialized": "Change Intelligence is not initialized.",
+    "acquisition": "Public source acquisition or validation failed.",
+    "persistence": "Persisting the observation failed.",
+    "other": "The monitoring attempt failed before a successful check completed.",
+}
+
+existing = None
+if os.path.exists(status_path):
+    try:
+        with open(status_path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+        if raw.get("version") == "change-intel-monitoring-status/1.0.0":
+            existing = raw
+    except Exception:
+        existing = None
+
+if outcome == "success":
+    last_successful = successful_check_at or attempted_at
+    failure_class_out = None
+    summary = None
+else:
+    # Never advance successful-check timestamp on non-success outcomes.
+    last_successful = (existing or {}).get("lastSuccessfulCheckAt")
+    failure_class_out = failure_class or None
+    summary = summaries.get(failure_class_out) if failure_class_out else None
+
+payload = {
+    "version": "change-intel-monitoring-status/1.0.0",
+    "lastAttemptAt": attempted_at,
+    "lastAttemptOutcome": outcome,
+    "lastAttemptFailureClass": failure_class_out,
+    "lastAttemptFailureSummary": summary,
+    "lastSuccessfulCheckAt": last_successful,
+}
+
+fd, tmp_path = tempfile.mkstemp(
+    prefix=".monitoring-status.json.tmp-",
+    dir=status_dir,
+)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp_path, status_path)
+finally:
+    if os.path.exists(tmp_path):
+        os.unlink(tmp_path)
+
+print(json.dumps({"status": "recorded", "monitoring": payload}, separators=(",", ":")))
+PY

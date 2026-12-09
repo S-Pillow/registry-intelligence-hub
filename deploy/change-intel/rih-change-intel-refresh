@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# OPS Change Intelligence refresh runner (VI-01B candidate).
+# OPS Change Intelligence refresh runner (VI-01B / VI-01B-R candidate).
 # Invoked by systemd oneshot; does not mutate Git or bootstrap.
 # Records monitoring-status.json for attempts that fail before the refresh CLI,
 # including integrity rejection, while preserving LKG feed bytes.
+#
+# Pre-CLI failure recording uses an ops-owned helper and must not execute
+# application checkout Node/tsx after integrity rejection.
 set -euo pipefail
 
 NODE_BIN="${RIH_CHANGE_INTEL_NODE_BIN:-/root/.nvm/versions/node/v22.23.2/bin/node}"
@@ -11,6 +14,7 @@ NODE_BINDIR="$(dirname "$NODE_BIN")"
 REPO="${RIH_CHANGE_INTEL_REPO:-/root/registry_hub}"
 LOCK="${RIH_CHANGE_INTEL_LOCK:-/run/lock/rih-change-intel-refresh.lock}"
 INTEGRITY="${RIH_CHANGE_INTEL_INTEGRITY:-/usr/local/sbin/rih-change-intel-prod-integrity}"
+RECORD_ATTEMPT="${RIH_CHANGE_INTEL_RECORD_ATTEMPT:-/usr/local/sbin/rih-change-intel-record-attempt}"
 CI_INDEX="${REPO}/.data/change-intel/index.json"
 
 export PATH="${NODE_BINDIR}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -19,12 +23,16 @@ export HOME="${HOME:-/root}"
 record_attempt() {
   local outcome="$1"
   local failure_class="${2:-}"
-  local args=(run change-intel -- record-attempt --outcome "$outcome" --cwd "$REPO")
+  local args=(--outcome "$outcome" --repo "$REPO")
   if [[ -n "$failure_class" ]]; then
     args+=(--failure-class "$failure_class")
   fi
+  if [[ ! -x "$RECORD_ATTEMPT" ]]; then
+    echo "WARN: missing ops record-attempt helper: $RECORD_ATTEMPT" >&2
+    return 0
+  fi
   # Best-effort status write; never mask the original failure mode.
-  "$NPM_BIN" "${args[@]}" || echo "WARN: failed to record monitoring attempt ($outcome/$failure_class)" >&2
+  "$RECORD_ATTEMPT" "${args[@]}" || echo "WARN: failed to record monitoring attempt ($outcome/$failure_class)" >&2
 }
 
 if [[ ! -x "$NODE_BIN" ]]; then
@@ -43,6 +51,7 @@ fi
 cd "$REPO"
 
 if ! "$INTEGRITY"; then
+  # Integrity rejected this checkout — do not execute application Node/tsx from it.
   record_attempt failure integrity
   exit 1
 fi
@@ -64,5 +73,5 @@ fi
 echo "rih-change-intel-refresh: starting persisted refresh in $REPO"
 echo "node=$("$NODE_BIN" -v) npm=$("$NPM_BIN" -v)"
 echo "contention-source=string-confirmation"
-# Refresh CLI records success/failure monitoring status itself.
+# Refresh CLI records success/failure monitoring status itself (trusted after integrity).
 exec "$NPM_BIN" run change-intel:refresh -- --contention-source string-confirmation

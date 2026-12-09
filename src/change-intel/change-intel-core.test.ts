@@ -21,6 +21,7 @@ import { diffContentionMemberships } from "@/change-intel/contention-diff";
 import { sortChangeRecords } from "@/change-intel/impact";
 import { hashTrackedApplications } from "@/change-intel/hash";
 import type { TrackedApplicationFields } from "@/change-intel/types";
+import { isBrowserApplicationPayloadDocumentV2 } from "@/lib/registry-applications-document-v2";
 
 const temps: string[] = [];
 
@@ -60,16 +61,31 @@ describe("CHANGE-INTEL-1 state / bootstrap / refresh", () => {
     // Minimal browser payload for bootstrap
     const browserDir = join(cwd, ".data/reveal-2026/browser");
     await mkdir(browserDir, { recursive: true });
+    const browserPayloadPath = join(
+      process.cwd(),
+      ".data/reveal-2026/browser/applications-browser-v2.json",
+    );
+    const browserRaw = JSON.parse(await readFile(browserPayloadPath, "utf8")) as unknown;
+    expect(isBrowserApplicationPayloadDocumentV2(browserRaw)).toBe(true);
+    if (!isBrowserApplicationPayloadDocumentV2(browserRaw)) return;
+    expect(browserRaw.contentionOverlay.status).toBe("available");
+    if (browserRaw.contentionOverlay.status !== "available") return;
+    const expectedMemberships = browserRaw.contentionOverlay.joinedMemberCount;
+    expect(expectedMemberships).toBeGreaterThan(0);
+
     const first = await bootstrapChangeIntel({
       cwd,
       observedAt: "2026-10-10T12:00:00.000Z",
-      browserPayloadPath: join(process.cwd(), ".data/reveal-2026/browser/applications-browser-v2.json"),
+      browserPayloadPath,
     });
     expect(first.status).toBe("initialized");
     if (first.status !== "initialized") return;
     expect(first.observation.observedApplicationRecords).toBe(1614);
-    // Local accepted publication may be Reveal Day (891) or SCD (705).
-    expect([705, 891]).toContain(first.observation.officialContentionMemberships);
+    // Deterministic: memberships must match the selected browser payload overlay identity.
+    expect(first.observation.officialContentionMemberships).toBe(expectedMemberships);
+    expect(first.observation.contentionSource.contentSha256).toBe(
+      browserRaw.contentionOverlay.rawSha256 ?? browserRaw.contentionOverlay.sidecarContentSha256,
+    );
     const second = await bootstrapChangeIntel({ cwd });
     expect(second.status).toBe("already-initialized");
     const index = await readIndex(cwd);

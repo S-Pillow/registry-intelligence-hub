@@ -11,9 +11,12 @@ Version-controlled candidates live in `deploy/change-intel/`:
 | Artifact | Role |
 | --- | --- |
 | `rih-change-intel-prod-integrity` | Validates production root, authorized release identity, detached HEAD match, and clean tree |
-| `rih-change-intel-refresh` | Wrapper: integrity → initialized check → flock → refresh; records pre-CLI failures into `monitoring-status.json` |
+| `rih-change-intel-record-attempt` | Ops-owned monitoring-status writer (Python/stdlib only; does **not** execute checkout Node/tsx) |
+| `rih-change-intel-refresh` | Wrapper: integrity → initialized check → flock → refresh; records pre-CLI failures via the ops helper |
 | `install-authorized-release-identity.sh` | Authorized deploy helper that writes the ops identity file |
 | `authorized-release.example.json` | Schema example only — **not** proof of an approved release |
+
+After integrity rejection, the wrapper records failure status with `rih-change-intel-record-attempt` and exits. It must not run `npm`/`tsx` from the rejected checkout.
 
 ### Authorized release identity
 
@@ -44,6 +47,7 @@ Environment overrides (isolated tests / non-default hosts):
 - `RIH_CHANGE_INTEL_EXPECTED_REPO`
 - `RIH_CHANGE_INTEL_RELEASE_IDENTITY`
 - `RIH_CHANGE_INTEL_INTEGRITY`
+- `RIH_CHANGE_INTEL_RECORD_ATTEMPT`
 - `RIH_CHANGE_INTEL_LOCK`
 - `RIH_CHANGE_INTEL_NODE_BIN` / `RIH_CHANGE_INTEL_NPM_BIN`
 
@@ -65,11 +69,13 @@ Shared assessment: `src/change-intel/freshness.ts`.
 Not performed by VI-01B. After merge/deploy of application code that includes the CLI `record-attempt` command and freshness UI:
 
 1. Deploy application revision to `/root/registry_hub` as a clean detached checkout at the approved SHA.
-2. Install scripts:
+2. Install scripts (root-owned, mode `0755`):
    ```bash
-   install -m 0755 deploy/change-intel/rih-change-intel-prod-integrity /usr/local/sbin/rih-change-intel-prod-integrity
-   install -m 0755 deploy/change-intel/rih-change-intel-refresh /usr/local/sbin/rih-change-intel-refresh
+   install -o root -g root -m 0755 deploy/change-intel/rih-change-intel-prod-integrity /usr/local/sbin/rih-change-intel-prod-integrity
+   install -o root -g root -m 0755 deploy/change-intel/rih-change-intel-record-attempt /usr/local/sbin/rih-change-intel-record-attempt
+   install -o root -g root -m 0755 deploy/change-intel/rih-change-intel-refresh /usr/local/sbin/rih-change-intel-refresh
    ```
+   Keep `/etc/rih/change-intel-authorized-release.json` root-owned (`0644`) outside the checkout.
 3. Install authorized identity for **that** approved SHA:
    ```bash
    deploy/change-intel/install-authorized-release-identity.sh \
