@@ -1,9 +1,61 @@
 # Experimental registration forecast — production release record
 
 **Status:** **ACCEPTED REAL-DATA PRODUCTION RELEASE** (public forecast publication enabled).
-Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01). Adjusted V2 gated source deployed **2026-12-08 UTC** (RIH-FCAST-METHOD-02A). Public Adjusted V2 primary activated **2026-12-08 UTC** (RIH-FCAST-METHOD-02B); Legacy Forecast preserved at `/forecast/legacy`.
+Completed **2026-11-30 UTC** (RIH-FCAST-DATA-PROD). UI navigation correction deployed **2026-12-07 UTC** (RIH-FCAST-UXFIX-01). Explore/Search correction deployed **2026-12-07 UTC** (RIH-SCD-SEARCH-01). Adjusted V2 gated source deployed **2026-12-08 UTC** (RIH-FCAST-METHOD-02A). Public Adjusted V2 primary activated **2026-12-08 UTC** (RIH-FCAST-METHOD-02B); Legacy Forecast preserved at `/forecast/legacy`. December ActiveDNS snapshot publication activated **2026-12-09 UTC** (RIH-FCAST-DATA-04) as `real-data-v2`.
 
 This document is the durable release record and operational reference.
+
+## RIH-FCAST-DATA-04 production deployment and December activation (2026-12-09 UTC)
+
+**Status:** **ACCEPTED** — PR #18 merged; approved source deployed; December ActiveDNS measured evidence activated as `real-data-v2` for Adjusted V2 primary. November `real-data-v1` artifact retained for rollback and Legacy archive. Methodology, purity, shelf multipliers, SCD inventory, and historic cohort unchanged.
+
+| Fact | Value |
+| --- | --- |
+| PR | [#18](https://github.com/S-Pillow/registry-intelligence-hub/pull/18) **MERGED** |
+| `main` at merge / deployed source | `ad5d3962a579e97f46b3f106f45677c10812760a` |
+| Prior production source | `a874c62a59d347b9478a80fd5105b552f44d0f89` |
+| New BUILD_ID | `nj7qICO-EdTlyTXyC3oBt` |
+| Prior BUILD_ID | `9b8uGex2TeF4c5dOsnKqN` |
+| Pre-deploy backup | `/root/backups/rih-fcast-data-04-pre-20261209T050828Z` |
+| Primary experience (persisted) | `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2` |
+| Publication selector (persisted) | `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2` |
+| December publication artifact SHA-256 | `82918cd44231120deb733b913fb096c726e897daf9150fea22322f8bc2858940` |
+| November publication artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
+| December source evaluated aggregate SHA-256 | `91e8627ea5697c679c170c1615300554001a48c05aa9428a7e9d879fda0298c5` |
+| Derived compact fixture SHA-256 | `2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e` |
+| ActiveDNS snapshot (primary) | **2026-12-07** |
+| ActiveDNS snapshot (Legacy archive) | **2026-11-07** |
+| Nginx / unrelated PM2 apps | not modified / not restarted |
+
+### Deploy sequence (Builder-observed)
+
+1. Preflight: verified live baseline `a874c62…` / BUILD_ID `9b8uGex2…` / selectors `real-data-v1` + `adjusted-v2`; November hub middle **32,985**.
+2. Verified DATA-03 aggregate, November artifact, committed December artifact SHAs; reproduced generation with fixed `SOURCE_COMMIT` / `GENERATED_AT` (matching hashes).
+3. Forecast regression + typecheck + lint + nice-priority production build on shared host after explicit resource decision (disk ~6.6 GiB free).
+4. Backup under `/root/backups/rih-fcast-data-04-pre-20261209T050828Z`.
+5. Deploy detached `ad5d396…` with `real-data-v1` still selected; BUILD_ID `nj7qICO-EdTlyTXyC3oBt`; verified November primary + Legacy.
+6. Installed SHA-verified December artifact alongside November (November not overwritten).
+7. Activated `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2` in `/etc/registry-intelligence-hub/env` + ecosystem; `pm2 startOrReload … --update-env`; `pm2 save`.
+
+### Accepted live verification after activation
+
+- `/forecast` **200** Adjusted V2 December evidence; `.hub` middle **46,462**; December 7 snapshot; source-coverage disclosure present
+- `/forecast/hub` **200** December coverage + December 7 evidence
+- `/forecast/legacy` **200** November 7 evidence; no December coverage disclosure
+- `/forecast/legacy/ace` Modern **240,225 / 649,196 / 1,614,872**; Historic **79,891 / 189,289 / 623,088**
+- Selectors persisted in host env, ecosystem, and `pm2 save` dump as `real-data-v2` + `adjusted-v2`
+- November artifact SHA unchanged; Explore/Command Center healthy; only `registry-intelligence-hub` restarted
+
+### Rollback
+
+```bash
+# Preferred selector rollback
+RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1
+RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2
+# then: pm2 startOrReload /etc/registry-intelligence-hub/ecosystem.config.cjs --update-env && pm2 save
+```
+
+Full application rollback: `/root/backups/rih-fcast-data-04-pre-20261209T050828Z/ROLLBACK.md`.
 
 ## RIH-FCAST-METHOD-02B production deployment and public activation (2026-12-08 UTC)
 

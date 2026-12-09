@@ -1,9 +1,9 @@
 # RIH-FCAST-DATA-04 — December Snapshot Publication Preparation
 
-**Status:** Staged, unpublished. Not production-activated.  
-**Branch intent:** `feature/rih-fcast-data-04-december-publication`  
-**Baseline main:** `2f778b44540e889c75a0e337b67426406c72790a`  
-**Production remains on:** `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (November 7, 2026)
+**Status:** Preparation complete; **production activated 2026-12-09 UTC** as `real-data-v2` (see `PRODUCTION-ACTIVATION.md`).  
+**Merged main / deployed source:** `ad5d3962a579e97f46b3f106f45677c10812760a`  
+**Baseline main (pre-merge):** `2f778b44540e889c75a0e337b67426406c72790a`  
+**Live publication selector after activation:** `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2` (primary evidence December 7, 2026; Legacy remains November 7)
 
 Attribution: **Source: ActiveDNS — https://activedns.net/**
 
@@ -148,22 +148,18 @@ Also verified in automated coverage:
 
 ---
 
-## 8. Deployment and activation prerequisites (future ticket only)
+## 8. Deployment and activation (executed 2026-12-09 UTC)
 
-Documented for the subsequent production ticket — **not executed here**:
+Executed on the production host; durable record: `PRODUCTION-ACTIVATION.md` and `docs/registration-forecast-production-release.md`.
 
-1. Merge the approved DATA-04 source.
-2. Back up production.
-3. Deploy with `real-data-v1` still selected.
-4. Verify November primary and Legacy behavior.
-5. Install the SHA-verified December artifact at  
-   `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v2.json`  
-   alongside November (do not overwrite November).
-6. Activate `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2`.
-7. Verify December primary and November Legacy behavior.
-8. Confirm data integrity and persist the selector.
-
-Keep `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2`.
+1. Merged PR #18 → `ad5d396…`.
+2. Backed up production to `/root/backups/rih-fcast-data-04-pre-20261209T050828Z`.
+3. Deployed with `real-data-v1` still selected; BUILD_ID `nj7qICO-EdTlyTXyC3oBt`.
+4. Verified November primary and Legacy behavior.
+5. Installed SHA-verified December artifact alongside November.
+6. Activated `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2` (kept `adjusted-v2`).
+7. Verified December primary and November Legacy behavior.
+8. Persisted selectors via host env, ecosystem, and `pm2 save`.
 
 ---
 
@@ -181,11 +177,10 @@ Rollback of the source snapshot must not require reverting Adjusted V2 methodolo
 
 ## 10. Remaining limitations
 
-- Staged only; production target file is **not** installed by DATA-04.
 - Compact fixture omits raw domain lists (by design).
 - December Modern/Historic/Blend bands are intentionally frozen November estimates; only measured counts drive Adjusted V2.
 - Normalized frequencies remain comparative analytical evidence only (not used to re-normalize published forecasts to November panel size).
-- Production documentation must not be marked refreshed until actual activation.
+- Expanded December observation coverage must not be interpreted as equivalent registration-demand growth.
 
 ---
 
