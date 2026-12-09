@@ -1,0 +1,188 @@
+/* VI-03 Namespace Intelligence Observatory — motion + atmosphere */
+
+.rih-observatory {
+  --obs-ink: #07141f;
+  --obs-ink-mid: #0c2233;
+  --obs-teal: #007d65;
+  --obs-teal-deep: #006a56;
+  --obs-mint: #9ef0d2;
+  --obs-mint-soft: rgba(158, 240, 210, 0.18);
+  --obs-surface: #f3f6f5;
+  --obs-panel: #ffffff;
+  --obs-line: rgba(7, 20, 31, 0.12);
+  --obs-muted: #5b6b75;
+  --obs-display: var(--font-forecast-display), "Source Serif 4", Georgia, serif;
+  --obs-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.rih-obs-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(120% 90% at 88% 12%, rgba(158, 240, 210, 0.22), transparent 48%),
+    radial-gradient(80% 70% at 8% 90%, rgba(0, 125, 101, 0.28), transparent 52%),
+    linear-gradient(145deg, var(--obs-ink) 0%, var(--obs-ink-mid) 55%, #12384a 100%);
+  color: #e8f4f0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.rih-obs-hero__grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(158, 240, 210, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(158, 240, 210, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 70% 40%, #000 20%, transparent 75%);
+  pointer-events: none;
+}
+
+.rih-obs-brand {
+  font-family: var(--obs-display);
+  letter-spacing: -0.02em;
+}
+
+.rih-obs-headline {
+  font-family: var(--obs-display);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.rih-obs-metric {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--obs-mono);
+}
+
+.rih-obs-panel {
+  background: var(--obs-panel);
+  border: 1px solid var(--obs-line);
+}
+
+.rih-obs-quiet {
+  background: linear-gradient(180deg, #f7faf9 0%, #eef3f1 100%);
+}
+
+.rih-ns-graphic {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+.rih-ns-graphic .ns-edge {
+  fill: none;
+  stroke: rgba(158, 240, 210, 0.45);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+}
+
+.rih-ns-graphic .ns-node {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.55);
+}
+
+.rih-ns-graphic .ns-label {
+  opacity: 0;
+  fill: rgba(232, 244, 240, 0.92);
+  font-family: var(--obs-mono);
+  font-size: 10px;
+}
+
+.rih-ns-graphic .ns-focus {
+  opacity: 0;
+  fill: var(--obs-mint);
+}
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge {
+  animation: rih-ns-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(1) { animation-delay: 40ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(2) { animation-delay: 90ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(3) { animation-delay: 140ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(4) { animation-delay: 180ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(5) { animation-delay: 220ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge:nth-child(6) { animation-delay: 260ms; }
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node {
+  animation: rih-ns-connect 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(1) { animation-delay: 220ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(2) { animation-delay: 280ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(3) { animation-delay: 340ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(4) { animation-delay: 400ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(5) { animation-delay: 460ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(6) { animation-delay: 520ms; }
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node:nth-of-type(7) { animation-delay: 580ms; }
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-label {
+  animation: rih-ns-focus 650ms ease forwards;
+  animation-delay: 620ms;
+}
+
+.rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-focus {
+  animation: rih-ns-settle 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: 780ms;
+}
+
+/* Copy and search stay fully readable from first paint — motion is graphic-only. */
+
+@keyframes rih-ns-reveal {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes rih-ns-connect {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rih-ns-focus {
+  to { opacity: 1; }
+}
+
+@keyframes rih-ns-settle {
+  0% { opacity: 0; r: 3; }
+  55% { opacity: 1; r: 7; }
+  100% { opacity: 1; r: 5.5; }
+}
+
+@keyframes rih-obs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-edge,
+  .rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-node,
+  .rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-label,
+  .rih-observatory[data-motion="ready"] .rih-ns-graphic .ns-focus {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+.rih-hist-bar {
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rih-hist-bar {
+    transition: none;
+  }
+}

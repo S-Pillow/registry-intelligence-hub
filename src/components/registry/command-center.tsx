@@ -2438,6 +2438,8 @@ function CommandCenterActiveV2({
             claimActuality={claimActuality}
             changeFeed={changeFeed}
             godaddyUniqueContentionSets={godaddyUniqueContentionSets}
+            marketOverview={marketOverview}
+            organizationConcentration={organizationConcentration}
           />
         )}
       </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import type { RegistryApplicationsDocumentV2 } from "@/lib/registry-applications-document-v2";
 import type { ClaimActualityState } from "@/reveal-day-2026/claim-actuality";
 import {
@@ -18,12 +19,36 @@ import type {
 import { buildCommandCenterInsights } from "@/lib/command-center-insights";
 import { crossRoundStructuralHref } from "@/lib/cross-round-structural-intelligence";
 import { historicalCohortsHref } from "@/lib/historical-cohort-intelligence";
+import type { RegistryMarketOverviewModel } from "@/lib/market-baseline-ui";
+import type { OrganizationConcentrationModel } from "@/lib/organization-concentration";
+import {
+  buildObservatoryCompetitiveMetrics,
+  formatCoveragePercent,
+} from "@/lib/command-center-observatory-metrics";
+import { CommandCenterNamespaceGraphic } from "@/components/registry/command-center-namespace-graphic";
+import { CommandCenterGtldSearch } from "@/components/registry/command-center-gtld-search";
+import { CommandCenterCompetitiveWorkspace } from "@/components/registry/command-center-competitive-workspace";
+import { forecastOverviewHref } from "@/lib/forecast-routes";
+import "@/components/registry/command-center-observatory.css";
 
 function freshnessFromFeed(
   feed: ChangeIntelFeedState | ChangeIntelPresentationFeedState,
 ): ChangeIntelFreshnessAssessment | null {
   if ("freshness" in feed && feed.freshness) return feed.freshness;
   return null;
+}
+
+function formatCount(n: number | string | null | undefined): string {
+  if (n == null) return "—";
+  if (typeof n === "string") return n;
+  return n.toLocaleString("en-US");
+}
+
+function relativeChangeLabel(comparison: CrossRoundDeltaVm): string | null {
+  if (comparison.baseline2012 <= 0) return null;
+  const rel = (comparison.difference / comparison.baseline2012) * 100;
+  const sign = rel > 0 ? "+" : "";
+  return `${sign}${rel.toFixed(1)}% vs 2012`;
 }
 
 function CrossRoundCard({
@@ -37,29 +62,36 @@ function CrossRoundCard({
 }) {
   const direction =
     comparison.difference === 0 ? "unchanged" : comparison.difference < 0 ? "down" : "up";
+  const relative = relativeChangeLabel(comparison);
   return (
     <article
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-200/80 bg-white/90 p-5"
       data-testid={`${testIdPrefix}-card`}
     >
       <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-center sm:text-left">
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-500">2012</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums" data-testid={`${testIdPrefix}-2012`}>
+          <dd
+            className="rih-obs-metric mt-1 text-2xl font-semibold text-slate-900"
+            data-testid={`${testIdPrefix}-2012`}
+          >
             {comparison.baseline2012}
           </dd>
         </div>
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-500">2026</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums" data-testid={`${testIdPrefix}-2026`}>
+          <dd
+            className="rih-obs-metric mt-1 text-2xl font-semibold text-slate-900"
+            data-testid={`${testIdPrefix}-2026`}
+          >
             {comparison.active2026}
           </dd>
         </div>
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-500">Change</dt>
           <dd
-            className="mt-1 text-2xl font-bold tabular-nums text-slate-800"
+            className="rih-obs-metric mt-1 text-2xl font-semibold text-slate-800"
             data-testid={`${testIdPrefix}-delta`}
             data-direction={direction}
             data-delta-style="neutral"
@@ -68,7 +100,12 @@ function CrossRoundCard({
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs leading-5 text-slate-600" data-testid={`${testIdPrefix}-limitation`}>
+      {relative ? (
+        <p className="mt-2 text-xs font-medium text-slate-700" data-testid={`${testIdPrefix}-relative`}>
+          {relative}
+        </p>
+      ) : null}
+      <p className="mt-2 text-xs leading-5 text-slate-600" data-testid={`${testIdPrefix}-limitation`}>
         {comparison.limitationLabel}
       </p>
     </article>
@@ -87,13 +124,101 @@ function PostureStat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums" data-testid={testId}>
-        {value}
+    <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ef0d2]/80">
+        {label}
       </p>
-      {hint ? <p className="mt-1 text-xs text-slate-600">{hint}</p> : null}
+      <p className="rih-obs-metric mt-1.5 text-2xl font-semibold tracking-tight text-white" data-testid={testId}>
+        {typeof value === "number" ? formatCount(value) : value}
+      </p>
+      {hint ? <p className="mt-1 text-[11px] text-white/55">{hint}</p> : null}
     </div>
+  );
+}
+
+function ObservatoryHero({
+  intelligence,
+  document,
+  marketOverview,
+}: {
+  intelligence: CommandCenterIntelligenceV2;
+  document: RegistryApplicationsDocumentV2;
+  marketOverview?: RegistryMarketOverviewModel | null;
+}) {
+  const { roundPosture, coverage } = intelligence;
+  const coveragePct = formatCoveragePercent(
+    coverage.observedApplicationRecords,
+    coverage.officialApplications,
+  );
+
+  return (
+    <header className="rih-obs-hero px-5 py-6 sm:px-7 sm:py-7" data-testid="cc-obs-hero">
+      <div className="rih-obs-hero__grid" aria-hidden />
+      <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end">
+        <div className="rih-obs-hero__copy space-y-4">
+          <p className="rih-obs-brand text-sm font-semibold text-[#9ef0d2]" data-testid="cc-obs-brand">
+            Registry Intelligence Hub
+          </p>
+          <h1 className="rih-obs-headline text-3xl font-semibold text-white sm:text-4xl lg:text-[2.65rem]">
+            Understand the next domain namespace.
+          </h1>
+          <p className="max-w-xl text-sm leading-6 text-[#d7ebe4]/92">
+            RIH connects public application records, competitive relationships, registration
+            scenarios, and registry market evidence — so investigators can see what the published
+            record actually shows.
+          </p>
+
+          <CommandCenterGtldSearch document={document} marketOverview={marketOverview} />
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link
+              href="/explore"
+              className="inline-flex items-center rounded-lg bg-[#9ef0d2] px-3.5 py-2 text-sm font-semibold text-[#07141f] hover:bg-[#b7f6df] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9ef0d2]"
+              data-testid="cc-obs-hero-explore"
+            >
+              Start researching
+            </Link>
+            <Link
+              href="/competitive-landscape"
+              className="inline-flex items-center rounded-lg border border-white/25 px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              data-testid="cc-obs-hero-landscape"
+            >
+              Competitive Landscape
+            </Link>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <CommandCenterNamespaceGraphic />
+          <p className="text-[11px] leading-4 text-white/45" data-testid="cc-obs-graphic-caption">
+            Illustrative namespace geometry — not live DNS traffic or measured market flows.
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="cc-obs-hero-context">
+            <PostureStat
+              label="Official apps"
+              value={roundPosture.officialApplications}
+              testId="cc-obs-hero-official-apps"
+            />
+            <PostureStat
+              label="Applicants"
+              value={roundPosture.officialApplicants}
+              testId="cc-obs-hero-official-applicants"
+            />
+            <PostureStat
+              label="Contention sets"
+              value={roundPosture.officialContentionSets ?? "—"}
+              testId="cc-obs-hero-contention-sets"
+            />
+            <PostureStat
+              label="Coverage"
+              value={coveragePct}
+              testId="cc-obs-hero-coverage-pct"
+              hint={`${formatCount(coverage.observedApplicationRecords)} / ${formatCount(coverage.officialApplications)}`}
+            />
+          </div>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -116,7 +241,7 @@ function AttentionStrip({
     <section
       aria-labelledby="cc-attention-heading"
       data-testid="cc-section-attention"
-      className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+      className="rounded-xl border border-slate-200/80 bg-white px-4 py-3"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
@@ -219,14 +344,122 @@ function AttentionStrip({
   );
 }
 
+function ResearchDestinations({
+  marketOverview,
+}: {
+  marketOverview?: RegistryMarketOverviewModel | null;
+}) {
+  const marketPeriod =
+    marketOverview?.status === "READY" ? marketOverview.sourcePeriodLabel : null;
+  const topMarket =
+    marketOverview?.status === "READY" ? marketOverview.domainBaseRanking[0] ?? null : null;
+
+  const questions = [
+    {
+      q: "Which applicants have the largest portfolios?",
+      href: "/competitive-landscape",
+      testId: "cc-obs-q-applicants",
+    },
+    {
+      q: "Which proposed strings face the strongest competition?",
+      href: "/contention",
+      testId: "cc-obs-q-contention",
+    },
+    {
+      q: "Where is GoDaddy Registry competing?",
+      href: "/contention?view=godaddy",
+      testId: "cc-obs-q-godaddy",
+    },
+    {
+      q: "Which proposed strings have the largest experimental registration scenarios?",
+      href: forecastOverviewHref(),
+      testId: "cc-obs-q-forecast",
+    },
+    {
+      q: "How has participation changed since 2012?",
+      href: crossRoundStructuralHref(),
+      testId: "cc-obs-q-cross-round",
+    },
+    {
+      q: "Which existing TLDs have the largest registered domain bases?",
+      href: "/market",
+      testId: "cc-obs-q-market",
+      note:
+        topMarket && marketPeriod
+          ? `Leading in ${marketPeriod}: ${topMarket.displayLabel} (${topMarket.totalDomains.toLocaleString("en-US")} domains). Monthly Registry Reports — not real-time telemetry.`
+          : marketOverview?.status === "READY"
+            ? `Registry Market reporting period: ${marketPeriod ?? "available"}.`
+            : "Registry Market catalog unavailable for this session.",
+    },
+    {
+      q: "What changed in the latest public monitoring check?",
+      href: "/changes",
+      testId: "cc-obs-q-changes",
+    },
+  ] as const;
+
+  return (
+    <section
+      aria-labelledby="cc-obs-research-heading"
+      className="rih-obs-quiet rounded-2xl border border-slate-200/70 px-5 py-5"
+      data-testid="cc-obs-research-destinations"
+    >
+      <header className="max-w-3xl">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Investigate</p>
+        <h2
+          id="cc-obs-research-heading"
+          className="rih-obs-headline mt-2 text-2xl font-semibold tracking-tight text-slate-950"
+        >
+          Questions the published record can answer
+        </h2>
+        <p className="mt-2 text-sm text-slate-700">
+          Every destination below opens a supported research surface — no placeholders.
+        </p>
+      </header>
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        {questions.map((item) => (
+          <li key={item.testId}>
+            <Link
+              href={item.href}
+              className="block rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm font-medium text-slate-900 transition hover:border-[#007d65]/40 hover:bg-[#f4fbf8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007d65]"
+              data-testid={item.testId}
+            >
+              {item.q}
+              {"note" in item && item.note ? (
+                <span className="mt-1 block text-xs font-normal text-slate-600">{item.note}</span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-xs text-slate-600">
+        External toolkit:{" "}
+        <a
+          href="https://forgeforward.app/tools"
+          className="font-semibold text-[#006a56] underline-offset-2 hover:underline"
+          rel="noopener noreferrer"
+          target="_blank"
+          data-testid="cc-obs-forge-toolkit"
+        >
+          forgeforward.app/tools
+        </a>
+      </p>
+    </section>
+  );
+}
+
 function IntelligenceSections({
   intelligence,
   changeFeed,
   godaddyUniqueContentionSets,
+  competitiveMetrics,
+  marketOverview,
 }: {
   intelligence: CommandCenterIntelligenceV2;
-  changeFeed: ChangeIntelFeedState;
+  changeFeed: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
   godaddyUniqueContentionSets: number | null;
+  competitiveMetrics: ReturnType<typeof buildObservatoryCompetitiveMetrics>;
+  marketOverview?: RegistryMarketOverviewModel | null;
 }) {
   const { roundPosture, crossRound, competitiveStructure, roundComposition, coverage, drilldown } =
     intelligence;
@@ -234,71 +467,104 @@ function IntelligenceSections({
     intelligence,
     godaddyUniqueContentionSets,
   });
+  const coveragePct = formatCoveragePercent(
+    coverage.observedApplicationRecords,
+    coverage.officialApplications,
+  );
 
   return (
     <div className="space-y-8" data-testid="command-center-intelligence-v2">
-      {/* Section 1 — Round posture (first substantive block) */}
+      {/* Section 1 — Round posture */}
       <section aria-labelledby="cc-round-posture-heading" data-testid="cc-section-round-posture">
         <header className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
             Round posture
           </p>
-          <h1 id="cc-round-posture-heading" className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1
+            id="cc-round-posture-heading"
+            className="rih-obs-headline mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl"
+          >
             2026 round at a glance
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-700">
-            Official ICANN aggregates anchor round posture. RIH coverage is disclosed separately and is
-            not the official round total.
+            Official ICANN aggregates anchor round posture. RIH coverage is disclosed separately and
+            is not the official round total.
           </p>
         </header>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <PostureStat
-            label="Official applications"
-            value={roundPosture.officialApplications}
-            testId="cc-v2-official-apps"
-            hint="Official aggregate · not observed rows"
-          />
-          <PostureStat
-            label="Official applicants"
-            value={roundPosture.officialApplicants}
-            testId="cc-v2-official-applicants"
-            hint="Applicant ≠ Organization"
-          />
-          <PostureStat
-            label="Official initial contention sets"
-            value={roundPosture.officialContentionSets ?? "—"}
-            testId="cc-v2-contention-sets"
-            hint="Official initial contention"
-          />
-          <PostureStat
-            label="Official initial memberships"
-            value={roundPosture.officialContentionMemberships ?? "—"}
-            testId="cc-v2-contention-memberships"
-            hint="Joined official memberships"
-          />
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Official applications
+            </p>
+            <p className="rih-obs-metric mt-2 text-3xl font-semibold" data-testid="cc-v2-official-apps">
+              {roundPosture.officialApplications}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">Official aggregate · not observed rows</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Official applicants
+            </p>
+            <p
+              className="rih-obs-metric mt-2 text-3xl font-semibold"
+              data-testid="cc-v2-official-applicants"
+            >
+              {roundPosture.officialApplicants}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">Applicant ≠ Organization</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Official initial contention sets
+            </p>
+            <p
+              className="rih-obs-metric mt-2 text-3xl font-semibold"
+              data-testid="cc-v2-contention-sets"
+            >
+              {roundPosture.officialContentionSets ?? "—"}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">Official initial contention</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Official initial memberships
+            </p>
+            <p
+              className="rih-obs-metric mt-2 text-3xl font-semibold"
+              data-testid="cc-v2-contention-memberships"
+            >
+              {roundPosture.officialContentionMemberships ?? "—"}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">Joined official memberships</p>
+          </div>
         </div>
       </section>
 
-      {/* Section 1b — Intelligence Pulse (WHAT IT MEANS) */}
       <CommandCenterIntelligencePulse insights={pulseInsights} />
 
-      {/* Section 2 — What deserves attention */}
       <AttentionStrip
         intelligence={intelligence}
         changeFeed={changeFeed}
         godaddyUniqueContentionSets={godaddyUniqueContentionSets}
       />
 
-      {/* Section 3 — Recent changes / monitoring */}
       <CommandCenterRecentChangesCard feed={changeFeed} />
 
-      {/* Section 4 — What changed since 2012 */}
+      <CommandCenterCompetitiveWorkspace
+        intelligence={intelligence}
+        metrics={competitiveMetrics}
+      />
+
+      {/* Cross-round */}
       <section aria-labelledby="cc-cross-round-heading" data-testid="cc-section-cross-round">
         <header className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
             Structural change
           </p>
-          <h2 id="cc-cross-round-heading" className="mt-2 text-2xl font-bold tracking-tight">
+          <h2
+            id="cc-cross-round-heading"
+            className="rih-obs-headline mt-2 text-2xl font-semibold tracking-tight"
+          >
             What changed since 2012
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-700">
@@ -347,13 +613,13 @@ function IntelligenceSections({
         </ul>
       </section>
 
-      {/* Section 5 — Competitive structure (depth, not first-screen duplicate) */}
+      {/* Competitive structure */}
       <section aria-labelledby="cc-contention-heading" data-testid="cc-section-contention">
         <header className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
             Competitive structure
           </p>
-          <h2 id="cc-contention-heading" className="mt-2 text-2xl font-bold tracking-tight">
+          <h2 id="cc-contention-heading" className="mt-2 text-2xl font-semibold tracking-tight">
             Official initial contention
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-700">
@@ -363,14 +629,14 @@ function IntelligenceSections({
 
         {competitiveStructure.status === "available" ? (
           <div className="mt-5 space-y-4" data-testid="cc-v2-contention-available">
-            <div className="rounded-xl border border-[#007d65]/30 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-[#007d65]/30 bg-white p-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                     Official initial contention sets
                   </p>
                   <p
-                    className="mt-2 text-4xl font-bold tabular-nums"
+                    className="rih-obs-metric mt-2 text-4xl font-semibold"
                     data-testid="cc-v2-contention-sets-hero"
                   >
                     {competitiveStructure.setCount}
@@ -381,7 +647,7 @@ function IntelligenceSections({
                     Official initial memberships
                   </p>
                   <p
-                    className="mt-2 text-4xl font-bold tabular-nums"
+                    className="rih-obs-metric mt-2 text-4xl font-semibold"
                     data-testid="cc-v2-contention-memberships-hero"
                   >
                     {competitiveStructure.membershipCount}
@@ -392,12 +658,12 @@ function IntelligenceSections({
                 className="mt-4 text-xs leading-5 text-slate-600"
                 data-testid="cc-v2-contention-may-change"
               >
-                Reveal Day contention state can change as the program progresses. This is the official
-                initial contention snapshot, not a live lifecycle forecast.
+                Reveal Day contention state can change as the program progresses. This is the
+                official initial contention snapshot, not a live lifecycle forecast.
               </p>
               <p className="mt-2 text-xs text-slate-600" data-testid="cc-v2-contention-not-exact-string">
-                Based on ICANN&apos;s official initial contention publication. Source organization name
-                on that publication is not a confirmed Organization mapping.
+                Based on ICANN&apos;s official initial contention publication. Source organization
+                name on that publication is not a confirmed Organization mapping.
               </p>
             </div>
 
@@ -410,9 +676,9 @@ function IntelligenceSections({
                   How crowded are the contention sets?
                 </p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">
-                  ICANN groups competing Applications into contention sets. A larger Application count
-                  means more Applications in that competition group — not necessarily that many distinct
-                  Applicants.
+                  ICANN groups competing Applications into contention sets. A larger Application
+                  count means more Applications in that competition group — not necessarily that
+                  many distinct Applicants.
                 </p>
                 <p className="mt-2 text-sm font-semibold text-slate-900">
                   Largest contention set:{" "}
@@ -422,13 +688,17 @@ function IntelligenceSections({
                   competing Applications
                 </p>
                 {competitiveStructure.setSizeDistribution.length > 0 ? (
-                  <ul className="mt-3 flex flex-wrap gap-2" aria-label="Contention Application-count distribution">
+                  <ul
+                    className="mt-3 flex flex-wrap gap-2"
+                    aria-label="Contention Application-count distribution"
+                  >
                     {competitiveStructure.setSizeDistribution.slice(0, 8).map((row) => (
                       <li
                         key={row.size}
                         className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
                       >
-                        {row.size} Applications · {row.setCount} set{row.setCount === 1 ? "" : "s"}
+                        {row.size} Applications · {row.setCount} set
+                        {row.setCount === 1 ? "" : "s"}
                       </li>
                     ))}
                   </ul>
@@ -460,14 +730,13 @@ function IntelligenceSections({
         )}
       </section>
 
-      {/* Section 6 — Round composition (compact) */}
       {roundComposition ? (
         <section aria-labelledby="cc-composition-heading" data-testid="cc-section-composition">
           <header className="max-w-3xl">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
               Round composition
             </p>
-            <h2 id="cc-composition-heading" className="mt-1 text-xl font-bold tracking-tight">
+            <h2 id="cc-composition-heading" className="mt-1 text-xl font-semibold tracking-tight">
               Published application characteristics
             </h2>
             <p className="mt-1 text-sm leading-5 text-slate-700">
@@ -492,9 +761,12 @@ function IntelligenceSections({
                 data-testid={testId}
               >
                 <dt className="text-[11px] font-medium text-slate-600">{item.label}</dt>
-                <dd className="mt-0.5 text-xl font-bold tabular-nums">{item.value}</dd>
+                <dd className="rih-obs-metric mt-0.5 text-xl font-semibold">{item.value}</dd>
                 {"selfIdentified" in item && item.selfIdentified ? (
-                  <p className="mt-0.5 text-[11px] text-slate-500" data-testid="cc-v2-geo-self-identified">
+                  <p
+                    className="mt-0.5 text-[11px] text-slate-500"
+                    data-testid="cc-v2-geo-self-identified"
+                  >
                     Self-identified Geographic designation
                   </p>
                 ) : null}
@@ -515,13 +787,12 @@ function IntelligenceSections({
         </section>
       ) : null}
 
-      {/* Section 7 — Coverage (secondary) + Section 8 — drilldown CTAs */}
+      <ResearchDestinations marketOverview={marketOverview} />
+
       <section aria-labelledby="cc-coverage-heading" data-testid="cc-section-coverage">
         <header className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
-            Coverage
-          </p>
-          <h2 id="cc-coverage-heading" className="mt-1 text-xl font-bold tracking-tight">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Coverage</p>
+          <h2 id="cc-coverage-heading" className="mt-1 text-xl font-semibold tracking-tight">
             What RIH currently represents
           </h2>
         </header>
@@ -536,15 +807,22 @@ function IntelligenceSections({
             </li>
             <li>
               Application rows represented:{" "}
-              <strong data-testid="cc-v2-coverage-observed">{coverage.observedApplicationRecords}</strong>
+              <strong data-testid="cc-v2-coverage-observed">
+                {coverage.observedApplicationRecords}
+              </strong>
               <span className="text-slate-600"> — coverage context only</span>
             </li>
             <li>
               Coverage:{" "}
               <strong data-testid="cc-v2-coverage-completeness">{coverage.completeness}</strong>
+              <span className="ml-2 rih-obs-metric text-slate-600" data-testid="cc-obs-coverage-pct">
+                {coveragePct} ({formatCount(coverage.observedApplicationRecords)} /{" "}
+                {formatCount(coverage.officialApplications)})
+              </span>
             </li>
             <li data-testid="cc-v2-coverage-excluded">
-              Known excluded: {coverage.knownExcludedCount === 1
+              Known excluded:{" "}
+              {coverage.knownExcludedCount === 1
                 ? "one administrative-check record"
                 : `${coverage.knownExcludedCount} records`}{" "}
               (not a normal Application row)
@@ -597,28 +875,62 @@ function IntelligenceSections({
 }
 
 /**
- * Intelligence-first Command Center for active 2.x — no legacy org/category/returning panels,
- * no APS-style browsing wall, no blocked metrics as zeros.
+ * Namespace Intelligence Observatory — Command Center for active 2.x (VI-03).
  */
 export function CommandCenterOrientationV2({
   document,
   claimActuality,
   changeFeed = { initialized: false },
   godaddyUniqueContentionSets = null,
+  marketOverview = null,
+  organizationConcentration = null,
 }: {
   document: RegistryApplicationsDocumentV2;
   claimActuality: ClaimActualityState;
   changeFeed?: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
   /** Accepted GoDaddy unique official initial contention set count (attention strip). */
   godaddyUniqueContentionSets?: number | null;
+  marketOverview?: RegistryMarketOverviewModel | null;
+  organizationConcentration?: OrganizationConcentrationModel | null;
 }) {
-  const intelligence = buildCommandCenterIntelligenceV2({ document, claimActuality });
+  const intelligence = useMemo(
+    () => buildCommandCenterIntelligenceV2({ document, claimActuality }),
+    [document, claimActuality],
+  );
+  const competitiveMetrics = useMemo(
+    () =>
+      buildObservatoryCompetitiveMetrics({
+        document,
+        intelligence,
+        godaddyUniqueContentionSets,
+        organizationConcentration,
+      }),
+    [document, intelligence, godaddyUniqueContentionSets, organizationConcentration],
+  );
+
+  const [motionReady, setMotionReady] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMotionReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
-    <section data-testid="command-center-orientation-v2" className="space-y-4">
+    <section
+      data-testid="command-center-orientation-v2"
+      className="rih-observatory space-y-6"
+      data-motion={motionReady ? "ready" : "pending"}
+    >
+      <ObservatoryHero
+        intelligence={intelligence}
+        document={document}
+        marketOverview={marketOverview}
+      />
       <IntelligenceSections
         intelligence={intelligence}
         changeFeed={changeFeed}
         godaddyUniqueContentionSets={godaddyUniqueContentionSets}
+        competitiveMetrics={competitiveMetrics}
+        marketOverview={marketOverview}
       />
     </section>
   );
