@@ -27,6 +27,7 @@
     "forecast-preview": "tsx src/registration-forecast-preview/cli.ts",
     "forecast-publish-candidate": "tsx src/registration-forecast-preview/publish-candidate-cli.ts",
     "forecast-stage-release": "tsx src/registration-forecast-preview/stage-release-cli.ts",
+    "forecast-stage-real-data-v2": "tsx scripts/build-forecast-real-data-v2-release.ts",
     "forecast-adjusted-v2-compare": "tsx src/registration-forecast-adjusted-v2/compare-cli.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "verify:project-docs": "tsx scripts/verify-project-docs.ts",

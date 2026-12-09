@@ -55,7 +55,10 @@ export const FORECAST_REAL_DATA_RELEASE_EXPECTED_CONTENTION_SNAPSHOT =
 export const FORECAST_PUBLICATION_RELEASE_SELECTOR_ENV =
   "RIH_FORECAST_PUBLICATION_RELEASE" as const;
 
-export type ForecastPublicationReleaseSelector = "v1" | "real-data-v1";
+export type ForecastPublicationReleaseSelector =
+  | "v1"
+  | "real-data-v1"
+  | "real-data-v2";
 
 export type ForecastRealDataReleaseArtifact = {
   schemaVersion: typeof FORECAST_REAL_DATA_RELEASE_SCHEMA_VERSION;
@@ -115,6 +118,12 @@ export function parseForecastPublicationReleaseSelector(
   env: NodeJS.ProcessEnv = process.env,
 ): ForecastPublicationReleaseSelector {
   const raw = env[FORECAST_PUBLICATION_RELEASE_SELECTOR_ENV]?.trim().toLowerCase();
+  if (
+    raw === "real-data-v2" ||
+    raw === "experimental-registration-forecast-real-data-v2"
+  ) {
+    return "real-data-v2";
+  }
   if (raw === "real-data-v1" || raw === "real-data" || raw === FORECAST_REAL_DATA_RELEASE_ID) {
     return "real-data-v1";
   }
@@ -135,6 +144,12 @@ export function resolveForecastPublicationArtifactPathForSelector(
     };
   }
   const selector = parseForecastPublicationReleaseSelector(env);
+  if (selector === "real-data-v2") {
+    return {
+      selector,
+      absolutePath: `${cwd}/.data/registration-forecast/publication/experimental-registration-forecast-real-data-v2.json`,
+    };
+  }
   if (selector === "real-data-v1") {
     return {
       selector,

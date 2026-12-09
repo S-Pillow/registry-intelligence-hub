@@ -13,7 +13,10 @@ import {
   buildForecastAdjustedV2DisabledHttpResponse,
   isForecastAdjustedV2PreviewEnabled,
 } from "@/lib/forecast-adjusted-demand-v2-gate";
-import { loadForecastCatalog } from "@/lib/forecast-catalog-server";
+import {
+  loadForecastCatalog,
+  loadForecastLegacyArchiveCatalog,
+} from "@/lib/forecast-catalog-server";
 import {
   buildForecastCatalogUnavailableHttpResponse,
   buildForecastNotFoundHttpResponse,
@@ -98,6 +101,23 @@ export async function proxy(request: NextRequest) {
     return buildForecastRoutesDisabledHttpResponse();
   }
 
+  // Legacy archive routes validate against the immutable November catalog.
+  if (legacyOverview || legacyLabel != null) {
+    const legacyLoaded = await loadForecastLegacyArchiveCatalog();
+    if (legacyLoaded.status === "error") {
+      return buildForecastCatalogUnavailableHttpResponse(legacyLoaded.reason);
+    }
+    if (legacyLoaded.status !== "ok") {
+      return buildForecastRoutesDisabledHttpResponse();
+    }
+    if (legacyLabel != null) {
+      if (!legacyLabel || !legacyLoaded.catalog.labelSet.includes(legacyLabel)) {
+        return buildForecastNotFoundHttpResponse();
+      }
+    }
+    return;
+  }
+
   const loaded = await loadForecastCatalog();
   if (loaded.status === "error") {
     return buildForecastCatalogUnavailableHttpResponse(loaded.reason);
@@ -131,17 +151,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (adjustedOverview) {
-    return;
-  }
-
-  if (legacyLabel != null) {
-    if (!legacyLabel || !loaded.catalog.labelSet.includes(legacyLabel)) {
-      return buildForecastNotFoundHttpResponse();
-    }
-    return;
-  }
-
-  if (legacyOverview) {
     return;
   }
 

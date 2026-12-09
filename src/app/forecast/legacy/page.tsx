@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ForecastOverviewContent } from "@/components/registry/forecast-overview-content";
-import { loadForecastCatalog } from "@/lib/forecast-catalog-server";
+import { loadForecastLegacyArchiveCatalog } from "@/lib/forecast-catalog-server";
 import {
   isForecastRealDataCatalog,
   slimForecastRealDataCatalogForOverview,
@@ -27,7 +27,7 @@ export default async function ForecastLegacyOverviewPage({
 }: {
   searchParams: Promise<{ model?: string | string[] }>;
 }) {
-  const loaded = await loadForecastCatalog();
+  const loaded = await loadForecastLegacyArchiveCatalog();
   if (loaded.status !== "ok") notFound();
 
   const model = parseForecastModelParam((await searchParams).model);
@@ -42,7 +42,7 @@ export default async function ForecastLegacyOverviewPage({
       catalog={catalog}
       initialModel={model}
       accessLabel="Legacy Forecast"
-      archiveNotice="This Legacy Forecast preserves the earlier Modern / Historic / Blend exploratory methodology for comparison. It is not the Adjusted V2 primary estimate."
+      archiveNotice="This Legacy Forecast preserves the earlier Modern / Historic / Blend exploratory methodology on the immutable November 7, 2026 ActiveDNS evidence for comparison. It is not the Adjusted V2 primary estimate."
       routeMode="legacy"
       companionNav={{
         href: forecastOverviewHref(),

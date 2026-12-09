@@ -1,0 +1,18 @@
+{
+  "relativePath": "src/lib/fixtures/forecast-real-data-04/measured-demand-panel-com-2026-12-07.json",
+  "sha256": "2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e",
+  "snapshotDate": "2026-12-07",
+  "referencePanelTlds": [
+    "net",
+    "org",
+    "info",
+    "biz",
+    "app",
+    "dev",
+    "com"
+  ],
+  "stringCount": 1166,
+  "sourceEvaluatedAggregateSha256": "91e8627ea5697c679c170c1615300554001a48c05aa9428a7e9d879fda0298c5",
+  "manifestId": "activedns-demand-panel-com-2026-12-07-data-04",
+  "acceptedAt": "2026-12-09T00:00:00.000Z"
+}

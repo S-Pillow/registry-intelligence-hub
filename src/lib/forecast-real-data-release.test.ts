@@ -141,6 +141,11 @@ describe("forecast-real-data-release", () => {
         { RIH_FORECAST_PUBLICATION_RELEASE: "real-data-v1" } as unknown as NodeJS.ProcessEnv,
       ),
     ).toBe("real-data-v1");
+    expect(
+      parseForecastPublicationReleaseSelector(
+        { RIH_FORECAST_PUBLICATION_RELEASE: "real-data-v2" } as unknown as NodeJS.ProcessEnv,
+      ),
+    ).toBe("real-data-v2");
   });
 
   it("builds a typed real-data release wrapper", () => {

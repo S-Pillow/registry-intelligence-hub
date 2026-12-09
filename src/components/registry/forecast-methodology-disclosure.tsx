@@ -5,6 +5,21 @@ export function formatForecastConversionFactor(value: number): string {
   return value.toFixed(3);
 }
 
+export function formatForecastSnapshotDateLabel(snapshotDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(snapshotDate);
+  if (!match) return snapshotDate;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function ForecastMethodologyDisclosure({
   catalog,
   compact = false,
@@ -26,6 +41,7 @@ export function ForecastMethodologyDisclosure({
     (t) => t.replace(/^\.+/, "").toLowerCase() === "com",
   );
   const factors = `${formatForecastConversionFactor(catalog.conversionFactors.conservative)} / ${formatForecastConversionFactor(catalog.conversionFactors.expected)} / ${formatForecastConversionFactor(catalog.conversionFactors.optimistic)}`;
+  const snapshotLabel = formatForecastSnapshotDateLabel(catalog.snapshotDate);
 
   return (
     <section
@@ -54,7 +70,9 @@ export function ForecastMethodologyDisclosure({
             https://activedns.net/
           </a>
         </li>
-        <li>Snapshot date: November 7, 2026 ({catalog.snapshotDate})</li>
+        <li>
+          Snapshot date: {snapshotLabel} ({catalog.snapshotDate})
+        </li>
         <li data-testid="forecast-methodology-reference-panel">
           Reference panel TLDs: {panel}
           {includesCom

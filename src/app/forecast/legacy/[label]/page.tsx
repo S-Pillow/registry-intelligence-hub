@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ForecastDetailContent } from "@/components/registry/forecast-detail-content";
-import { loadForecastCatalog } from "@/lib/forecast-catalog-server";
+import { loadForecastLegacyArchiveCatalog } from "@/lib/forecast-catalog-server";
 import { findForecastStringView } from "@/lib/forecast-publication-candidate";
 import { isForecastPrimaryAdjustedV2 } from "@/lib/forecast-primary-experience";
 import {
@@ -38,7 +38,7 @@ export default async function ForecastLegacyDetailPage({
   const label = decodeForecastLabelParam(raw);
   if (!label || isForecastReservedSegment(label)) notFound();
 
-  const loaded = await loadForecastCatalog();
+  const loaded = await loadForecastLegacyArchiveCatalog();
   if (loaded.status !== "ok") notFound();
 
   const row = findForecastStringView(loaded.catalog, label);

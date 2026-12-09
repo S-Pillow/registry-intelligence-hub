@@ -111,7 +111,15 @@ export function ForecastLocalPreviewContent({ view }: { view: ForecastLocalPrevi
                 https://activedns.net/
               </a>
             </li>
-            <li>Snapshot date: November 7, 2026 ({view.snapshotDate})</li>
+            <li>
+              Snapshot date:{" "}
+              {view.snapshotDate === "2026-11-07"
+                ? "November 7, 2026"
+                : view.snapshotDate === "2026-12-07"
+                  ? "December 7, 2026"
+                  : view.snapshotDate}{" "}
+              ({view.snapshotDate})
+            </li>
             <li>
               Reference panel TLDs:{" "}
               {view.referencePanelTlds.map((t) => `.${t}`).join(", ")}
