@@ -4,12 +4,17 @@ import type {
   ForecastAdjustedV2CatalogView,
   ForecastAdjustedV2Row,
 } from "@/lib/forecast-adjusted-demand-v2";
+import { formatForecastSnapshotDateLabel } from "@/components/registry/forecast-methodology-disclosure";
 import {
   forecastAdjustedV2Href,
   forecastLegacyDetailHref,
   forecastLegacyOverviewHref,
   forecastOverviewHref,
 } from "@/lib/forecast-routes";
+import {
+  FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE,
+  isDecemberRealDataV2Evidence,
+} from "@/lib/forecast-real-data-v2-release";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -31,6 +36,10 @@ export function ForecastAdjustedV2DetailContent({
   presentation?: "preview" | "public";
 }) {
   const isPublic = presentation === "public";
+  const showDecemberCoverage = isDecemberRealDataV2Evidence({
+    snapshotDate: catalog.snapshotDate,
+    measuredDemandSourceId: catalog.measuredDemandSourceId,
+  });
   const overviewHref = isPublic ? forecastOverviewHref() : forecastAdjustedV2Href();
   const companionHref = isPublic
     ? forecastLegacyDetailHref(row.stringLabel)
@@ -62,6 +71,20 @@ export function ForecastAdjustedV2DetailContent({
           </div>
         )}
 
+        {showDecemberCoverage ? (
+          <div
+            className="mt-3 rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            data-testid="forecast-december-source-coverage"
+          >
+            <p className="font-bold">Source coverage update — December 2026</p>
+            <p className="mt-1">
+              This forecast uses the December 7, 2026 ActiveDNS snapshot. Expanded observation
+              coverage should not be read as equivalent growth in registration demand.
+            </p>
+            <p className="sr-only">{FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE}</p>
+          </div>
+        ) : null}
+
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           Proposed extension
         </p>
@@ -72,6 +95,10 @@ export function ForecastAdjustedV2DetailContent({
           {row.extension}
         </h1>
         <p className="mt-2 text-sm text-slate-700">{row.statusNote}</p>
+        <p className="mt-1 text-xs text-slate-600" data-testid="forecast-adjusted-v2-snapshot">
+          Evidence snapshot: {formatForecastSnapshotDateLabel(catalog.snapshotDate)} (
+          {catalog.snapshotDate})
+        </p>
 
         {row.morphologicalRisk ? (
           <div
@@ -96,7 +123,11 @@ export function ForecastAdjustedV2DetailContent({
             <p className="mt-1 text-2xl font-bold tabular-nums">
               {formatCount(row.measuredDomainCount)}
             </p>
-            <p className="mt-1 text-xs text-slate-600">Measured ActiveDNS evidence (unchanged).</p>
+            <p className="mt-1 text-xs text-slate-600">
+              {showDecemberCoverage
+                ? "Measured ActiveDNS evidence from the December 7, 2026 snapshot."
+                : "Measured ActiveDNS evidence from the selected publication release."}
+            </p>
           </div>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">

@@ -39,10 +39,20 @@ import {
   FORECAST_REAL_DATA_RELEASE_ARTIFACT_EXPECTED_SHA256,
   FORECAST_REAL_DATA_RELEASE_EXPECTED_AGGREGATE_SHA256,
   FORECAST_REAL_DATA_RELEASE_EXPECTED_APPLICATIONS_SNAPSHOT,
+  FORECAST_REAL_DATA_RELEASE_PRODUCTION_RELATIVE_PATH,
   isForecastRealDataReleaseArtifact,
+  parseForecastPublicationReleaseSelector,
   projectCatalogFromRealDataRelease,
   resolveForecastPublicationArtifactPathForSelector,
 } from "@/lib/forecast-real-data-release";
+import {
+  FORECAST_REAL_DATA_V2_RELEASE_ARTIFACT_EXPECTED_SHA256,
+  FORECAST_REAL_DATA_V2_SNAPSHOT_DATE,
+  FORECAST_REAL_DATA_V2_SOURCE_EVALUATED_AGGREGATE_SHA256,
+  isForecastRealDataV2ReleaseArtifact,
+  projectCatalogFromRealDataV2Release,
+} from "@/lib/forecast-real-data-v2-release";
+import { isForecastPrimaryAdjustedV2 } from "@/lib/forecast-primary-experience";
 
 export type LoadForecastCatalogResult =
   | {
@@ -213,6 +223,58 @@ function acceptRealDataReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResu
   };
 }
 
+function acceptRealDataV2ReleaseBytes(rawRelease: Buffer): LoadForecastCatalogResult {
+  const fileSha = sha256Hex(rawRelease);
+  if (fileSha !== FORECAST_REAL_DATA_V2_RELEASE_ARTIFACT_EXPECTED_SHA256) {
+    return {
+      status: "error",
+      reason: "Real-data-v2 forecast release artifact SHA-256 mismatch",
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawRelease.toString("utf8")) as unknown;
+  } catch {
+    return { status: "error", reason: "Real-data-v2 forecast release artifact malformed" };
+  }
+
+  if (!isForecastRealDataV2ReleaseArtifact(parsed)) {
+    return { status: "error", reason: "Real-data-v2 forecast release artifact malformed" };
+  }
+  if (
+    parsed.observationCoverage.sourceEvaluatedAggregateSha256 !==
+      FORECAST_REAL_DATA_V2_SOURCE_EVALUATED_AGGREGATE_SHA256 ||
+    parsed.sourceIdentities.applicationsSnapshotId !==
+      FORECAST_REAL_DATA_RELEASE_EXPECTED_APPLICATIONS_SNAPSHOT ||
+    parsed.catalog.snapshotDate !== FORECAST_REAL_DATA_V2_SNAPSHOT_DATE ||
+    parsed.catalog.activednsSnapshotDate !== FORECAST_REAL_DATA_V2_SNAPSHOT_DATE
+  ) {
+    return {
+      status: "error",
+      reason: "Real-data-v2 forecast release source identity mismatch",
+    };
+  }
+  if (
+    parsed.catalog.measuredDemandSourceId !==
+      parsed.sourceIdentities.activednsAggregateSha256 ||
+    parsed.sourceIdentities.activednsAggregateSha256 !==
+      parsed.observationCoverage.derivedMeasuredFixtureSha256
+  ) {
+    return {
+      status: "error",
+      reason: "Real-data-v2 forecast release catalog aggregate identity mismatch",
+    };
+  }
+
+  return {
+    status: "ok",
+    catalog: projectCatalogFromRealDataV2Release(parsed),
+    candidateSha256: fileSha,
+    mode: "production-real-data",
+  };
+}
+
 async function loadLocalPreviewCatalog(cwd: string): Promise<LoadForecastCatalogResult> {
   const candidatePath = path.resolve(cwd, FORECAST_PUBLICATION_CANDIDATE_RELATIVE_PATH);
 
@@ -268,9 +330,11 @@ async function loadProductionReleaseCatalog(
       return {
         status: "error",
         reason:
-          selector === "real-data-v1"
-            ? "Real-data forecast release artifact missing"
-            : "Forecast release artifact missing",
+          selector === "real-data-v2"
+            ? "Real-data-v2 forecast release artifact missing"
+            : selector === "real-data-v1"
+              ? "Real-data forecast release artifact missing"
+              : "Forecast release artifact missing",
       };
     }
     return {
@@ -278,10 +342,51 @@ async function loadProductionReleaseCatalog(
       reason: err instanceof Error ? err.message : String(err),
     };
   }
+  if (selector === "real-data-v2") {
+    return acceptRealDataV2ReleaseBytes(raw);
+  }
   if (selector === "real-data-v1") {
     return acceptRealDataReleaseBytes(raw);
   }
   return acceptV1ReleaseBytes(raw);
+}
+
+/**
+ * Immutable November real-data-v1 archive used by Legacy Forecast routes
+ * and by primary Modern/Historic/Blend when real-data-v2 is selected.
+ * Never substitutes December measured evidence into Legacy model views.
+ */
+export async function loadForecastLegacyArchiveCatalog(options?: {
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+}): Promise<LoadForecastCatalogResult> {
+  const env = options?.env ?? process.env;
+  const cwd = options?.cwd ?? process.cwd();
+
+  if (isForecastLocalPreviewEnabled(env)) {
+    return loadForecastCatalog({ cwd, env });
+  }
+  if (!isForecastPublicationEnabled(env)) {
+    return { status: "disabled" };
+  }
+
+  const artifactPath = path.resolve(cwd, FORECAST_REAL_DATA_RELEASE_PRODUCTION_RELATIVE_PATH);
+  let raw: Buffer;
+  try {
+    raw = await readFile(artifactPath);
+  } catch (err) {
+    if (isMissingFileError(err)) {
+      return {
+        status: "error",
+        reason: "Legacy November real-data-v1 archive artifact missing",
+      };
+    }
+    return {
+      status: "error",
+      reason: err instanceof Error ? err.message : String(err),
+    };
+  }
+  return acceptRealDataReleaseBytes(raw);
 }
 
 /**
@@ -330,6 +435,12 @@ export async function loadForecastCatalog(options?: {
   }
 
   if (isForecastPublicationEnabled(env)) {
+    const selector = parseForecastPublicationReleaseSelector(env);
+    // real-data-v2 + non-V2 primary: serve November archive on /forecast to
+    // avoid mixed-snapshot Modern/Historic/Blend evidence.
+    if (selector === "real-data-v2" && !isForecastPrimaryAdjustedV2(env)) {
+      return loadForecastLegacyArchiveCatalog({ cwd, env });
+    }
     return loadProductionReleaseCatalog(cwd, env);
   }
 

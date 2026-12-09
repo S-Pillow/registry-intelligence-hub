@@ -100,4 +100,35 @@ describe("ForecastAdjustedV2DetailContent", () => {
       /Legacy Forecast/i,
     );
   });
+
+  it("shows December coverage disclosure only for December evidence", () => {
+    const { rerender } = render(
+      <ForecastAdjustedV2DetailContent catalog={catalog} row={row} presentation="public" />,
+    );
+    expect(screen.queryByTestId("forecast-december-source-coverage")).not.toBeInTheDocument();
+    expect(screen.getByTestId("forecast-adjusted-v2-snapshot")).toHaveTextContent(
+      /November 7, 2026/,
+    );
+
+    rerender(
+      <ForecastAdjustedV2DetailContent
+        catalog={
+          {
+            ...catalog,
+            snapshotDate: "2026-12-07",
+            measuredDemandSourceId:
+              "2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e",
+          } as ForecastAdjustedV2CatalogView
+        }
+        row={row}
+        presentation="public"
+      />,
+    );
+    expect(screen.getByTestId("forecast-december-source-coverage")).toHaveTextContent(
+      /Source coverage update — December 2026/,
+    );
+    expect(screen.getByTestId("forecast-adjusted-v2-snapshot")).toHaveTextContent(
+      /December 7, 2026/,
+    );
+  });
 });

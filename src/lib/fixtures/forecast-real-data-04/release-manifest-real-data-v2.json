@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "kind": "experimental-registration-forecast-real-data-release-manifest",
+  "status": "staged-unpublished",
+  "releaseId": "experimental-registration-forecast-real-data-v2",
+  "sourceCommit": "2f778b44540e889c75a0e337b67426406c72790a",
+  "generatedAt": "2026-12-09T00:00:00.000Z",
+  "releaseArtifactSha256": "82918cd44231120deb733b913fb096c726e897daf9150fea22322f8bc2858940",
+  "releaseArtifactRelativePath": ".data/registration-forecast/staging/fcast-data-04/experimental-registration-forecast-real-data-v2.json",
+  "approvedTargetLocation": ".data/registration-forecast/publication/experimental-registration-forecast-real-data-v2.json",
+  "publicationSchema": {
+    "schemaVersion": 1,
+    "kind": "experimental-registration-forecast-real-data-release",
+    "releaseId": "experimental-registration-forecast-real-data-v2"
+  },
+  "sourceIdentities": {
+    "applicationsSnapshotId": "snap-aps-2026-applications-string-confirmation-v1",
+    "contentionSnapshotId": "snap-aps-2026-contention-string-confirmation-v1",
+    "activednsAggregateSha256": "2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e",
+    "historicCohortKind": "forecast-historic-y4-cohort-v2",
+    "historicCohortSize": 39,
+    "sourceEvaluatedAggregateSha256": "91e8627ea5697c679c170c1615300554001a48c05aa9428a7e9d879fda0298c5",
+    "derivedMeasuredFixtureSha256": "2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e",
+    "activednsSnapshotDate": "2026-12-07",
+    "legacyArchiveReleaseId": "experimental-registration-forecast-real-data-v1"
+  },
+  "observationCoverage": {
+    "panelDeclaredDomains": 138839133,
+    "priorPanelDeclaredDomains": 89779441,
+    "panelDeclaredPctChange": 0.5464468418777524,
+    "overallSourceDomains": 274748751,
+    "disclosure": "Source coverage update — December 2026. This forecast uses the December 7, 2026 ActiveDNS snapshot, covering approximately 138.8 million observed domains across seven reference TLDs, compared with 89.8 million in the previous November snapshot. Changes in estimated registrations reflect expanded observation coverage and should not be interpreted as equivalent growth in actual registration demand. The forecasting methodology and planning assumptions remain unchanged. Source: ActiveDNS — https://activedns.net/",
+    "sourceEvaluatedAggregateSha256": "91e8627ea5697c679c170c1615300554001a48c05aa9428a7e9d879fda0298c5",
+    "derivedMeasuredFixtureSha256": "2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e"
+  },
+  "modelCoverage": {
+    "selectedCurrentStringCount": 1126,
+    "modernScenarioCount": 792,
+    "historicScenarioCount": 805,
+    "blendScenarioCount": 792,
+    "adjustedV2EstimatedStringCount": 792
+  },
+  "panel": {
+    "tlds": [
+      "net",
+      "org",
+      "info",
+      "biz",
+      "app",
+      "dev",
+      "com"
+    ],
+    "declaredDomainCount": 138839133,
+    "priorDeclaredDomainCount": 89779441
+  },
+  "activationPrerequisites": [
+    "Merge and deploy approved DATA-04 source that embeds real-data-v2 SHA pins",
+    "Keep real-data-v1 November artifact installed and SHA-verified",
+    "Install real-data-v2 artifact at approvedTargetLocation and verify SHA-256",
+    "Deploy first with RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1 still selected",
+    "Then activate RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2 deliberately",
+    "Keep RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2",
+    "Keep RIH_FORECAST_PUBLICATION_ENABLED=1 and RIH_FORECAST_LOCAL_PREVIEW=0",
+    "Keep RIH_FORECAST_ADJUSTED_V2_PREVIEW unset/disabled",
+    "Verify December primary V2 and November Legacy archive before persisting"
+  ],
+  "rollback": {
+    "previousSelector": "real-data-v1",
+    "previousArtifactRelativePath": ".data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json",
+    "procedure": [
+      "Set RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1",
+      "Keep RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2",
+      "Confirm November artifact SHA-256 is still aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c",
+      "Restart only registry-intelligence-hub if required by host env reload conventions",
+      "Confirm /forecast returns November Adjusted V2 estimates and /forecast/legacy remains November Modern/Historic/Blend"
+    ]
+  },
+  "selectorCompatibility": [
+    "real-data-v2 is intended with RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2",
+    "When primary experience is legacy, loaders serve the November real-data-v1 archive on /forecast to avoid mixed-snapshot Modern/Historic/Blend views",
+    "/forecast/legacy* always resolves to the immutable November real-data-v1 catalog when publication is enabled",
+    "RIH_FORECAST_ADJUSTED_V2_PREVIEW remains an independent development gate"
+  ]
+}

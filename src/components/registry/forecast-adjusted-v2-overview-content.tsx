@@ -19,6 +19,11 @@ import {
   forecastLegacyOverviewHref,
   forecastOverviewHref,
 } from "@/lib/forecast-routes";
+import {
+  FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE,
+  isDecemberRealDataV2Evidence,
+} from "@/lib/forecast-real-data-v2-release";
+import { formatForecastSnapshotDateLabel } from "@/components/registry/forecast-methodology-disclosure";
 
 function formatCount(value: number | null | undefined): string {
   if (value == null) return "—";
@@ -67,6 +72,10 @@ export function ForecastAdjustedV2OverviewContent({
   presentation?: "preview" | "public";
 }) {
   const isPublic = presentation === "public";
+  const showDecemberCoverage = isDecemberRealDataV2Evidence({
+    snapshotDate: catalog.snapshotDate,
+    measuredDemandSourceId: catalog.measuredDemandSourceId,
+  });
   const detailHrefFor = isPublic ? forecastDetailHref : forecastAdjustedV2DetailHref;
   const byLabel = useMemo(
     () => new Map(catalog.strings.map((row) => [row.stringLabel, row] as const)),
@@ -135,11 +144,39 @@ export function ForecastAdjustedV2OverviewContent({
           </div>
         )}
 
+        {showDecemberCoverage ? (
+          <div
+            className="mt-3 rounded border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800"
+            data-testid="forecast-december-source-coverage"
+          >
+            <p className="font-bold">Source coverage update — December 2026</p>
+            <p className="mt-1">
+              This forecast uses the December 7, 2026 ActiveDNS snapshot, covering approximately
+              138.8 million observed domains across seven reference TLDs, compared with 89.8 million
+              in the previous November snapshot. Changes in estimated registrations reflect expanded
+              observation coverage and should not be interpreted as equivalent growth in actual
+              registration demand. The forecasting methodology and planning assumptions remain
+              unchanged.
+            </p>
+            <p className="mt-1 text-xs text-slate-600">
+              Source: ActiveDNS —{" "}
+              <a className="underline" href="https://activedns.net/" rel="noreferrer" target="_blank">
+                https://activedns.net/
+              </a>
+            </p>
+            <p className="sr-only">{FORECAST_REAL_DATA_V2_SOURCE_COVERAGE_DISCLOSURE}</p>
+          </div>
+        ) : null}
+
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">
           {catalog.title}
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{catalog.heading}</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-700">{catalog.disclaimer}</p>
+        <p className="mt-1 text-xs text-slate-600" data-testid="forecast-adjusted-v2-snapshot">
+          Evidence snapshot: {formatForecastSnapshotDateLabel(catalog.snapshotDate)} (
+          {catalog.snapshotDate})
+        </p>
 
         <section className="mt-5 grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-4">
           <div>
