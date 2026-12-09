@@ -373,7 +373,7 @@ function ResearchDestinations({
     },
     {
       q: "Where is GoDaddy Registry competing?",
-      href: "/contention?view=godaddy",
+      href: "/godaddy",
       testId: "cc-obs-q-godaddy",
     },
     {
