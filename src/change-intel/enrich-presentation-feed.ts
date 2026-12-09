@@ -7,7 +7,7 @@ import type {
   ChangeIntelFeed,
   ChangeIntelFeedState,
   ChangeIntelObservation,
-  ChangeIntelPresentationFeedState,
+  ChangeIntelPresentationFeedBase,
   ChangeRecord,
   DerivedChangeContext,
 } from "@/change-intel/types";
@@ -70,7 +70,9 @@ function observationForDiffSide(
  * Build presentation feed with read-time derived context.
  * Does not mutate the input feed object or any ChangeRecord.
  */
-export function enrichPresentationFeed(input: EnrichPresentationInput): ChangeIntelPresentationFeedState {
+export function enrichPresentationFeed(
+  input: EnrichPresentationInput,
+): ChangeIntelPresentationFeedBase | { initialized: false } {
   if (!input.feed.initialized) {
     return { initialized: false };
   }

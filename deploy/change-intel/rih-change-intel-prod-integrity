@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Scheduler production integrity for Change Intelligence refresh (VI-01B).
+# Validates the authorized clean committed deployment model.
+#
+# Does NOT hard-code a release SHA in this script.
+# Authorized identity is read from an ops-installed release identity file that is
+# written only by the authorized deployment procedure (see install-authorized-release-identity.sh).
+#
+# A checkout-local manifest that an operator could regenerate from an arbitrary
+# HEAD is NOT accepted as proof of an approved release.
+set -euo pipefail
+
+REPO="${RIH_CHANGE_INTEL_REPO:-/root/registry_hub}"
+EXPECTED_REPO="${RIH_CHANGE_INTEL_EXPECTED_REPO:-/root/registry_hub}"
+IDENTITY_FILE="${RIH_CHANGE_INTEL_RELEASE_IDENTITY:-/etc/rih/change-intel-authorized-release.json}"
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+require_cmd() {
+  command -v "$1" >/dev/null 2>&1 || fail "missing required command: $1"
+}
+
+require_cmd git
+require_cmd python3
+
+if [[ ! -d "$REPO/.git" && ! -f "$REPO/.git" ]]; then
+  fail "production root is not a git checkout: $REPO"
+fi
+
+# Resolve to canonical path for comparison when possible.
+repo_real="$(readlink -f "$REPO" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$REPO")"
+expected_real="$(readlink -f "$EXPECTED_REPO" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$EXPECTED_REPO")"
+if [[ "$repo_real" != "$expected_real" ]]; then
+  fail "production root mismatch repo=$repo_real expected=$expected_real"
+fi
+
+if [[ ! -f "$IDENTITY_FILE" ]]; then
+  fail "missing authorized release identity file: $IDENTITY_FILE"
+fi
+
+# Identity file must live outside the mutable application checkout.
+identity_real="$(readlink -f "$IDENTITY_FILE" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$IDENTITY_FILE")"
+case "$identity_real" in
+  "$repo_real"/*)
+    fail "authorized release identity must not live inside the application checkout ($identity_real)"
+    ;;
+esac
+
+IDENTITY_PARSE="$(
+  python3 - "$IDENTITY_FILE" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as fh:
+    data = json.load(fh)
+if data.get("version") != "rih-change-intel-authorized-release/1.0.0":
+    raise SystemExit("unsupported identity version")
+sha = data.get("approvedCommitSha")
+if not isinstance(sha, str) or len(sha) != 40:
+    raise SystemExit("approvedCommitSha must be a 40-character commit SHA")
+repo = data.get("productionRepo")
+if not isinstance(repo, str) or not repo:
+    raise SystemExit("productionRepo required")
+print(sha)
+print(repo)
+PY
+)" || fail "authorized release identity is invalid"
+
+AUTHORIZED_HEAD="$(printf '%s\n' "$IDENTITY_PARSE" | sed -n '1p')"
+IDENTITY_REPO="$(printf '%s\n' "$IDENTITY_PARSE" | sed -n '2p')"
+identity_repo_real="$(readlink -f "$IDENTITY_REPO" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$IDENTITY_REPO")"
+if [[ "$identity_repo_real" != "$expected_real" ]]; then
+  fail "identity productionRepo mismatch identity=$identity_repo_real expected=$expected_real"
+fi
+
+cd "$REPO"
+
+HEAD="$(git rev-parse HEAD)"
+SYMBOLIC="$(git symbolic-ref -q HEAD || true)"
+
+if [[ -n "$SYMBOLIC" ]]; then
+  fail "production must stay detached (HEAD is $SYMBOLIC)"
+fi
+
+if [[ "$HEAD" != "$AUTHORIZED_HEAD" ]]; then
+  fail "HEAD=$HEAD authorized=$AUTHORIZED_HEAD"
+fi
+
+# Clean committed checkout: no staged or unstaged tracked mutations.
+if ! git diff --quiet; then
+  fail "unexpected unstaged tracked changes present"
+fi
+if ! git diff --cached --quiet; then
+  fail "unexpected staged changes present (clean committed deployment required)"
+fi
+
+# No unexpected tracked modifications / renames / typechanges.
+mapfile -t DIRTY < <(git status --porcelain=v2 | awk '/^[12] /{print $NF}' | sort -u)
+if [[ "${#DIRTY[@]}" -gt 0 ]]; then
+  fail "tracked changes present outside clean committed checkout: ${DIRTY[*]}"
+fi
+
+echo "OK scheduler-prod-integrity"
+echo "HEAD=$HEAD"
+echo "DETACHED=yes"
+echo "AUTHORIZED_RELEASE=$AUTHORIZED_HEAD"
+echo "IDENTITY_FILE=$IDENTITY_FILE"
+echo "DEPLOYMENT_MODEL=clean-committed"

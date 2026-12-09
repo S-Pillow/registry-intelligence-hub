@@ -55,9 +55,25 @@ Root: `.data/change-intel/` (gitignored).
 - `observations/` — immutable observations
 - `diffs/` — immutable diffs
 - `index.json` — pointers / last-checked / last meaningful change
-- `latest-feed.json` — browser-readable feed
+- `latest-feed.json` — browser-readable feed (last-known-good)
+- `monitoring-status.json` — operational attempt sidecar (VI-01B); does not replace the LKG feed
 
 Does **not** mutate `.data/reveal-2026/` or claim/contention actuality.
+
+### Freshness (VI-01B)
+
+Shared assessment (`src/change-intel/freshness.ts`) is consumed by Command Center, `/changes`, and Data & methodology.
+
+| State | Meaning |
+| --- | --- |
+| `recent-with-changes` | Successful check within the stale threshold; latest successful check had meaningful changes |
+| `recent-without-changes` | Successful check within threshold; no meaningful changes |
+| `overdue` | Last successful check older than the stale threshold (staleness ≠ proven failure) |
+| `failed` | Latest known attempt failed; LKG feed may still be shown |
+| `unknown` | Usable feed age is recent but attempt history is unavailable |
+| `missing` / `invalid` / `never-initialized` | Distinguishes feed presence failures |
+
+**Stale threshold:** 36 hours (`CHANGE_INTEL_STALE_AFTER_MS`), chosen for the daily ~13:15 UTC refresh schedule plus grace for one delayed run. Scheduler integrity install/rollback: `docs/change-intelligence-scheduler-integrity.md`.
 
 ## Commands
 

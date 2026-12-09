@@ -1,15 +1,65 @@
 import { enrichPresentationFeed } from "@/change-intel/enrich-presentation-feed";
+import {
+  assessChangeIntelFreshness,
+  inspectChangeIntelFeedPresence,
+} from "@/change-intel/freshness";
+import { readMonitoringStatus } from "@/change-intel/monitoring-status";
 import { readLatestFeed, readObservation } from "@/change-intel/state-io";
 import type {
   ChangeIntelFeedState,
+  ChangeIntelFreshnessAssessment,
   ChangeIntelObservation,
   ChangeIntelPresentationFeedState,
 } from "@/change-intel/types";
 import { loadOrganizationResolutionSnapshot } from "@/lib/participant-intelligence-server";
 
+export type ChangeIntelLoadResult = {
+  feed: ChangeIntelFeedState;
+  freshness: ChangeIntelFreshnessAssessment;
+};
+
 /** Server-only local feed load — never contacts ICANN. Raw storage feed. */
-export async function loadChangeIntelFeed(): Promise<ChangeIntelFeedState> {
-  return readLatestFeed(process.cwd());
+export async function loadChangeIntelFeed(
+  cwd: string = process.cwd(),
+): Promise<ChangeIntelFeedState> {
+  return readLatestFeed(cwd);
+}
+
+export async function loadChangeIntelFreshness(
+  cwd: string = process.cwd(),
+  now?: Date | string | number,
+): Promise<ChangeIntelFreshnessAssessment> {
+  const [feed, presence, monitoringStatus] = await Promise.all([
+    readLatestFeed(cwd),
+    inspectChangeIntelFeedPresence(cwd),
+    readMonitoringStatus(cwd),
+  ]);
+  return assessChangeIntelFreshness({
+    feed,
+    presence,
+    monitoringStatus,
+    now,
+  });
+}
+
+export async function loadChangeIntelFeedWithFreshness(
+  cwd: string = process.cwd(),
+  now?: Date | string | number,
+): Promise<ChangeIntelLoadResult> {
+  const [feed, presence, monitoringStatus] = await Promise.all([
+    readLatestFeed(cwd),
+    inspectChangeIntelFeedPresence(cwd),
+    readMonitoringStatus(cwd),
+  ]);
+  return {
+    feed,
+    freshness: assessChangeIntelFreshness({
+      feed,
+      presence,
+      monitoringStatus,
+      now,
+    }),
+  };
 }
 
 async function loadObservationsForFeed(
@@ -36,13 +86,25 @@ async function loadObservationsForFeed(
 
 /**
  * Presentation feed: immutable storage feed + read-time Organization / materiality /
- * contention / display context. Does not write runtime state.
+ * contention / display context + freshness. Does not write runtime state.
  */
 export async function loadChangeIntelPresentationFeed(
   cwd: string = process.cwd(),
+  now?: Date | string | number,
 ): Promise<ChangeIntelPresentationFeedState> {
-  const feed = await readLatestFeed(cwd);
-  if (!feed.initialized) return { initialized: false };
+  const [feed, presence, monitoringStatus] = await Promise.all([
+    readLatestFeed(cwd),
+    inspectChangeIntelFeedPresence(cwd),
+    readMonitoringStatus(cwd),
+  ]);
+  const freshness = assessChangeIntelFreshness({
+    feed,
+    presence,
+    monitoringStatus,
+    now,
+  });
+
+  if (!feed.initialized) return { initialized: false, freshness };
 
   let organizationSnapshot = null;
   try {
@@ -52,9 +114,11 @@ export async function loadChangeIntelPresentationFeed(
   }
 
   const observationsById = await loadObservationsForFeed(feed, cwd);
-  return enrichPresentationFeed({
+  const enriched = enrichPresentationFeed({
     feed,
     organizationSnapshot,
     observationsById,
   });
+  if (!enriched.initialized) return { initialized: false, freshness };
+  return { ...enriched, freshness };
 }

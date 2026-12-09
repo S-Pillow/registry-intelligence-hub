@@ -1,7 +1,9 @@
 #!/usr/bin/env tsx
 import { bootstrapChangeIntel } from "@/change-intel/bootstrap";
 import { refreshChangeIntel } from "@/change-intel/refresh";
+import { writeMonitoringAttempt } from "@/change-intel/monitoring-status";
 import { readIndex, readLatestFeed } from "@/change-intel/state-io";
+import type { ChangeIntelMonitoringFailureClass } from "@/change-intel/types";
 
 function argFlag(args: string[], name: string): boolean {
   return args.includes(name);
@@ -13,12 +15,37 @@ function argValue(args: string[], name: string): string | undefined {
   return args[idx + 1];
 }
 
+const FAILURE_CLASSES = new Set<ChangeIntelMonitoringFailureClass>([
+  "integrity",
+  "lock",
+  "not_initialized",
+  "acquisition",
+  "persistence",
+  "other",
+]);
+
+function classifyRefreshError(message: string): ChangeIntelMonitoringFailureClass {
+  if (message.includes("CHANGE_INTEL_NOT_INITIALIZED")) return "not_initialized";
+  if (message.includes("CHANGE_INTEL_PREVIOUS_OBSERVATION_MISSING")) return "persistence";
+  if (
+    message.includes("acquire") ||
+    message.includes("fetch") ||
+    message.includes("CSV") ||
+    message.includes("validation") ||
+    message.includes("Invalid")
+  ) {
+    return "acquisition";
+  }
+  return "other";
+}
+
 async function main(): Promise<void> {
   const [, , command, ...rest] = process.argv;
   if (!command || command === "help" || command === "--help") {
     console.log(`Usage:
   npm run change-intel:bootstrap [-- --cwd <path>]
   npm run change-intel:refresh -- [--dry-run] [--mode file|fetch] [--application <path|url>] [--contention <path|url>] [--contention-source reveal-day|string-confirmation]
+  npm run change-intel -- record-attempt --outcome success|failure|unknown [--failure-class <class>] [--attempted-at <iso>] [--successful-check-at <iso>] [--cwd <path>]
   npm run change-intel -- status
 `);
     process.exit(0);
@@ -51,6 +78,36 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  if (command === "record-attempt") {
+    const outcomeRaw = argValue(rest, "--outcome");
+    if (outcomeRaw !== "success" && outcomeRaw !== "failure" && outcomeRaw !== "unknown") {
+      console.error('record-attempt requires --outcome success|failure|unknown');
+      process.exit(1);
+    }
+    const failureClassRaw = argValue(rest, "--failure-class");
+    let failureClass: ChangeIntelMonitoringFailureClass | undefined;
+    if (failureClassRaw !== undefined) {
+      if (!FAILURE_CLASSES.has(failureClassRaw as ChangeIntelMonitoringFailureClass)) {
+        console.error(
+          `Invalid --failure-class ${JSON.stringify(failureClassRaw)}; expected ${[...FAILURE_CLASSES].join("|")}`,
+        );
+        process.exit(1);
+      }
+      failureClass = failureClassRaw as ChangeIntelMonitoringFailureClass;
+    }
+    const attemptedAt = argValue(rest, "--attempted-at") ?? new Date().toISOString();
+    const successfulCheckAt = argValue(rest, "--successful-check-at");
+    const status = await writeMonitoringAttempt({
+      cwd,
+      attemptedAt,
+      outcome: outcomeRaw,
+      failureClass,
+      successfulCheckAt: successfulCheckAt ?? null,
+    });
+    console.log(JSON.stringify({ status: "recorded", monitoring: status }));
+    process.exit(0);
+  }
+
   if (command === "refresh") {
     const dryRun = argFlag(rest, "--dry-run");
     const mode = (argValue(rest, "--mode") as "file" | "fetch" | undefined) ?? "fetch";
@@ -65,6 +122,7 @@ async function main(): Promise<void> {
       }
       contentionSourceKind = contentionSourceRaw;
     }
+    const attemptedAt = new Date().toISOString();
     try {
       const result = await refreshChangeIntel({
         cwd,
@@ -74,6 +132,14 @@ async function main(): Promise<void> {
         contentionPathOrUrl: argValue(rest, "--contention"),
         contentionSourceKind,
       });
+      if (!dryRun && result.wroteState) {
+        await writeMonitoringAttempt({
+          cwd,
+          attemptedAt: result.observation.observedAt,
+          outcome: "success",
+          successfulCheckAt: result.observation.observedAt,
+        });
+      }
       console.log(
         JSON.stringify({
           status: result.status,
@@ -93,7 +159,16 @@ async function main(): Promise<void> {
       );
       process.exit(0);
     } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      if (!dryRun) {
+        await writeMonitoringAttempt({
+          cwd,
+          attemptedAt,
+          outcome: "failure",
+          failureClass: classifyRefreshError(message),
+        });
+      }
+      console.error(message);
       process.exit(1);
     }
   }

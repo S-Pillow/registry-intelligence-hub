@@ -1,0 +1,8 @@
+{
+  "version": "rih-change-intel-authorized-release/1.0.0",
+  "approvedCommitSha": "0000000000000000000000000000000000000000",
+  "productionRepo": "/root/registry_hub",
+  "installedAt": "2026-12-09T00:00:00Z",
+  "installedByProcedure": "example-only-not-authoritative",
+  "note": "Example only. Install via install-authorized-release-identity.sh during authorized deploy. Do not treat a checkout-generated copy as proof of approval."
+}

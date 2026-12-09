@@ -10,10 +10,21 @@ import {
 } from "@/lib/command-center-intelligence-v2";
 import { CommandCenterRecentChangesCard } from "@/components/registry/changes-content";
 import { CommandCenterIntelligencePulse } from "@/components/registry/command-center-intelligence-pulse";
-import type { ChangeIntelFeedState } from "@/change-intel/types";
+import type {
+  ChangeIntelFeedState,
+  ChangeIntelFreshnessAssessment,
+  ChangeIntelPresentationFeedState,
+} from "@/change-intel/types";
 import { buildCommandCenterInsights } from "@/lib/command-center-insights";
 import { crossRoundStructuralHref } from "@/lib/cross-round-structural-intelligence";
 import { historicalCohortsHref } from "@/lib/historical-cohort-intelligence";
+
+function freshnessFromFeed(
+  feed: ChangeIntelFeedState | ChangeIntelPresentationFeedState,
+): ChangeIntelFreshnessAssessment | null {
+  if ("freshness" in feed && feed.freshness) return feed.freshness;
+  return null;
+}
 
 function CrossRoundCard({
   title,
@@ -92,13 +103,14 @@ function AttentionStrip({
   godaddyUniqueContentionSets,
 }: {
   intelligence: CommandCenterIntelligenceV2;
-  changeFeed: ChangeIntelFeedState;
+  changeFeed: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
   godaddyUniqueContentionSets: number | null;
 }) {
   const { coverage } = intelligence;
   const latest = changeFeed.initialized ? changeFeed.latestDiff : null;
   const changeCount =
     latest && !latest.semanticUnchanged ? latest.changes.length : changeFeed.initialized ? 0 : null;
+  const freshness = freshnessFromFeed(changeFeed);
 
   return (
     <section
@@ -137,25 +149,36 @@ function AttentionStrip({
         <li
           className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2"
           data-testid="cc-attention-changes"
+          data-freshness-state={freshness?.state}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Public change monitoring
           </p>
           <p className="mt-1 text-sm text-slate-800">
-            {!changeFeed.initialized ? (
+            {freshness ? (
+              <span data-testid={`cc-attention-changes-${freshness.state}`}>
+                {freshness.primaryMessage}
+              </span>
+            ) : !changeFeed.initialized ? (
               <span data-testid="cc-attention-changes-uninitialized">
                 Change monitoring not initialized
               </span>
             ) : changeCount === 0 ? (
               <span data-testid="cc-attention-changes-none">
-                No public Application or contention changes in the latest check
+                No public changes found in the latest successful check
               </span>
             ) : (
               <span data-testid="cc-attention-changes-count">
-                {changeCount} meaningful change{changeCount === 1 ? "" : "s"} in the latest check
+                {changeCount} meaningful change{changeCount === 1 ? "" : "s"} in the latest successful
+                check
               </span>
             )}
           </p>
+          {freshness?.secondaryMessage ? (
+            <p className="mt-1 text-xs text-slate-600" data-testid="cc-attention-changes-secondary">
+              {freshness.secondaryMessage}
+            </p>
+          ) : null}
           {changeFeed.initialized ? (
             <p className="mt-1 text-xs">
               <Link
@@ -593,7 +616,7 @@ export function CommandCenterOrientationV2({
 }: {
   document: RegistryApplicationsDocumentV2;
   claimActuality: ClaimActualityState;
-  changeFeed?: ChangeIntelFeedState;
+  changeFeed?: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
   /** Accepted GoDaddy unique official initial contention set count (attention strip). */
   godaddyUniqueContentionSets?: number | null;
 }) {

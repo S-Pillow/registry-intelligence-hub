@@ -68,7 +68,8 @@ describe("CHANGE-INTEL-1 state / bootstrap / refresh", () => {
     expect(first.status).toBe("initialized");
     if (first.status !== "initialized") return;
     expect(first.observation.observedApplicationRecords).toBe(1614);
-    expect(first.observation.officialContentionMemberships).toBe(891);
+    // Local accepted publication may be Reveal Day (891) or SCD (705).
+    expect([705, 891]).toContain(first.observation.officialContentionMemberships);
     const second = await bootstrapChangeIntel({ cwd });
     expect(second.status).toBe("already-initialized");
     const index = await readIndex(cwd);

@@ -135,6 +135,14 @@ export function DataHealthContent({
     } | null;
     applicationSource?: { contentSha256?: string } | null;
     contentionSource?: { contentSha256?: string } | null;
+    freshness?: {
+      state: string;
+      primaryMessage: string;
+      secondaryMessage: string | null;
+      lastSuccessfulCheckAt: string | null;
+      lastAttemptAt: string | null;
+      lastAttemptOutcome: string | null;
+    } | null;
   };
 }) {
   const claimActuality = useHubClaimActualityState();
@@ -410,8 +418,37 @@ export function DataHealthContent({
                 <dd className="mt-1 font-medium">{snapshot.changeIntelligence.validationState}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Last checked</dt>
-                <dd className="mt-1 font-medium">{snapshot.changeIntelligence.lastCheckedAt ?? "—"}</dd>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Last successful check</dt>
+                <dd className="mt-1 font-medium" data-testid="data-health-last-successful-check">
+                  {snapshot.changeIntelligence.lastSuccessfulCheckAt ??
+                    snapshot.changeIntelligence.lastCheckedAt ??
+                    "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Freshness state</dt>
+                <dd className="mt-1 font-medium" data-testid="data-health-freshness-state">
+                  {snapshot.changeIntelligence.freshnessState ?? "—"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Freshness summary</dt>
+                <dd className="mt-1 font-medium" data-testid="data-health-freshness-primary">
+                  {snapshot.changeIntelligence.freshnessPrimaryMessage ?? "—"}
+                </dd>
+                {snapshot.changeIntelligence.freshnessSecondaryMessage ? (
+                  <p className="mt-1 text-xs text-slate-600" data-testid="data-health-freshness-secondary">
+                    {snapshot.changeIntelligence.freshnessSecondaryMessage}
+                  </p>
+                ) : null}
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Last attempt</dt>
+                <dd className="mt-1 font-medium" data-testid="data-health-last-attempt">
+                  {snapshot.changeIntelligence.lastAttemptAt
+                    ? `${snapshot.changeIntelligence.lastAttemptAt} (${snapshot.changeIntelligence.lastAttemptOutcome ?? "unknown"})`
+                    : "—"}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Current observation</dt>

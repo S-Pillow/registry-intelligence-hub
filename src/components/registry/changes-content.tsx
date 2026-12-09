@@ -12,12 +12,14 @@ import { changeMateriality } from "@/change-intel/materiality";
 import { applicantProfileHref } from "@/lib/applicant-intelligence";
 import type {
   ChangeIntelFeedState,
+  ChangeIntelFreshnessAssessment,
   ChangeIntelPresentationFeedState,
   ChangeMateriality,
   ChangeRecord,
   DerivedChangeContext,
   PrimaryImpact,
 } from "@/change-intel/types";
+import { ChangeIntelFreshnessNotice } from "@/components/registry/change-intel-freshness-notice";
 
 const CHANGE_TYPE_LABEL: Record<string, string> = {
   APPLICATION_NOW_PRESENT: "Now present in the current published Application list",
@@ -56,6 +58,13 @@ function isPresentationFeed(
   feed: ChangeIntelFeedState | ChangeIntelPresentationFeedState,
 ): feed is ChangeIntelPresentationFeedState & { initialized: true } {
   return Boolean(feed.initialized && "derivedByChangeId" in feed);
+}
+
+function freshnessFromFeed(
+  feed: ChangeIntelFeedState | ChangeIntelPresentationFeedState,
+): ChangeIntelFreshnessAssessment | null {
+  if ("freshness" in feed && feed.freshness) return feed.freshness;
+  return null;
 }
 
 function resolveDerived(
@@ -346,6 +355,8 @@ export function ChangesContent({
     });
   }, [latest, history, impact, type, materiality, q, feed]);
 
+  const freshness = freshnessFromFeed(feed);
+
   if (!feed.initialized) {
     return (
       <section data-testid="changes-not-initialized" className="space-y-4">
@@ -353,13 +364,15 @@ export function ChangesContent({
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">Changes</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">What changed in the 2026 round</h1>
         </header>
+        {freshness ? <ChangeIntelFreshnessNotice freshness={freshness} testId="changes-freshness" /> : null}
         <div className="rounded-xl border border-slate-300 bg-white px-4 py-6 text-sm text-slate-700">
           <p className="font-semibold text-slate-950">
-            Change monitoring has not been initialized for this environment yet.
+            {freshness?.primaryMessage ??
+              "Change monitoring has not been initialized for this environment yet."}
           </p>
           <p className="mt-2">
-            Monitoring history begins when Change Intelligence is bootstrapped from the accepted
-            public Application and contention sources. No fabricated history is shown.
+            {freshness?.secondaryMessage ??
+              "Monitoring history begins when Change Intelligence is bootstrapped from the accepted public Application and contention sources. No fabricated history is shown."}
           </p>
         </div>
       </section>
@@ -386,14 +399,16 @@ export function ChangesContent({
         ) : null}
       </header>
 
+      {freshness ? <ChangeIntelFreshnessNotice freshness={freshness} testId="changes-freshness" /> : null}
+
       <div
         className="grid gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm shadow-sm sm:grid-cols-3"
         data-testid="changes-orientation"
       >
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">Last checked</p>
+          <p className="text-xs uppercase tracking-wide text-slate-500">Last successful check</p>
           <p className="mt-1 font-semibold" data-testid="changes-last-checked">
-            {formatWhen(feed.lastCheckedAt)}
+            {formatWhen(freshness?.lastSuccessfulCheckAt ?? feed.lastCheckedAt)}
           </p>
         </div>
         <div>
@@ -475,17 +490,18 @@ export function ChangesContent({
         />
       </div>
 
-      {zeroLatest ? (
+      {zeroLatest &&
+      (!freshness ||
+        freshness.state === "recent-without-changes" ||
+        freshness.state === "unknown") ? (
         <div
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-950"
           data-testid="changes-zero-state"
         >
-          <p className="font-semibold">
-            No public Application or official contention changes were detected in the latest check.
-          </p>
+          <p className="font-semibold">No public changes found in the latest successful check.</p>
           <p className="mt-1">
-            Last checked {formatWhen(feed.lastCheckedAt)}. Prior meaningful changes remain below when
-            available.
+            Last successful check {formatWhen(freshness?.lastSuccessfulCheckAt ?? feed.lastCheckedAt)}.
+            Prior meaningful changes remain below when available.
           </p>
         </div>
       ) : null}
@@ -542,17 +558,21 @@ export function CommandCenterRecentChangesCard({
 }: {
   feed: ChangeIntelFeedState | ChangeIntelPresentationFeedState;
 }) {
+  const freshness = freshnessFromFeed(feed);
+
   if (!feed.initialized) {
     return (
       <section
         className="rounded-lg border border-slate-200 bg-white px-3 py-2.5"
         data-testid="cc-recent-changes"
         data-change-state="uninitialized"
+        data-freshness-state={freshness?.state}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">Recent changes</h2>
-          <p className="text-xs text-slate-600">
-            Change monitoring has not been initialized for this environment yet.
+          <p className="text-xs text-slate-600" data-testid="cc-recent-changes-status">
+            {freshness?.primaryMessage ??
+              "Change monitoring has not been initialized for this environment yet."}
           </p>
         </div>
       </section>
@@ -561,6 +581,43 @@ export function CommandCenterRecentChangesCard({
   const latest = feed.latestDiff;
   const count = latest && !latest.semanticUnchanged ? latest.changes.length : 0;
   const top = latest?.changes?.[0];
+  const successfulWhen = formatWhen(freshness?.lastSuccessfulCheckAt ?? feed.lastCheckedAt);
+
+  if (freshness && (freshness.state === "failed" || freshness.state === "overdue")) {
+    return (
+      <section
+        className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2"
+        data-testid="cc-recent-changes"
+        data-change-state={freshness.state}
+        data-freshness-state={freshness.state}
+      >
+        <div className="space-y-2">
+          <ChangeIntelFreshnessNotice freshness={freshness} testId="cc-recent-changes-freshness" compact />
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="text-sm text-slate-800">
+              <span className="font-semibold text-slate-900">Recent changes</span>
+              <span className="mx-1.5 text-slate-400" aria-hidden>
+                ·
+              </span>
+              <span data-testid="cc-recent-changes-status">
+                Last successful check {successfulWhen}
+                {count === 0
+                  ? " · No public changes found in the latest successful check."
+                  : ` · ${count} meaningful change${count === 1 ? "" : "s"} in the latest successful check.`}
+              </span>
+            </p>
+            <Link
+              href="/changes"
+              className="text-sm font-semibold text-[#006a56] underline-offset-2 hover:underline"
+              data-testid="cc-view-changes-cta"
+            >
+              View changes
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (count === 0) {
     return (
@@ -568,6 +625,7 @@ export function CommandCenterRecentChangesCard({
         className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2"
         data-testid="cc-recent-changes"
         data-change-state="zero"
+        data-freshness-state={freshness?.state}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p className="text-sm text-slate-800">
@@ -576,8 +634,8 @@ export function CommandCenterRecentChangesCard({
               ·
             </span>
             <span data-testid="cc-recent-changes-status">
-              Last checked {formatWhen(feed.lastCheckedAt)} · No public Application or contention
-              changes.
+              Last successful check {successfulWhen} · No public changes found in the latest
+              successful check.
             </span>
           </p>
           <Link
@@ -597,12 +655,13 @@ export function CommandCenterRecentChangesCard({
       className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
       data-testid="cc-recent-changes"
       data-change-state="nonzero"
+      data-freshness-state={freshness?.state}
     >
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a56]">What changed</p>
       <h2 className="mt-2 text-xl font-bold tracking-tight">Recent changes</h2>
       <p className="mt-2 text-sm text-slate-700" data-testid="cc-recent-changes-status">
-        Last checked {formatWhen(feed.lastCheckedAt)}. {count} meaningful change
-        {count === 1 ? "" : "s"} in the latest check.
+        Last successful check {successfulWhen}. {count} meaningful change
+        {count === 1 ? "" : "s"} in the latest successful check.
       </p>
       {top ? (
         <p className="mt-2 text-sm text-slate-800" data-testid="cc-recent-changes-top">

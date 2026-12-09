@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# OPS Change Intelligence refresh runner (VI-01B candidate).
+# Invoked by systemd oneshot; does not mutate Git or bootstrap.
+# Records monitoring-status.json for attempts that fail before the refresh CLI,
+# including integrity rejection, while preserving LKG feed bytes.
+set -euo pipefail
+
+NODE_BIN="${RIH_CHANGE_INTEL_NODE_BIN:-/root/.nvm/versions/node/v22.23.2/bin/node}"
+NPM_BIN="${RIH_CHANGE_INTEL_NPM_BIN:-/root/.nvm/versions/node/v22.23.2/bin/npm}"
+NODE_BINDIR="$(dirname "$NODE_BIN")"
+REPO="${RIH_CHANGE_INTEL_REPO:-/root/registry_hub}"
+LOCK="${RIH_CHANGE_INTEL_LOCK:-/run/lock/rih-change-intel-refresh.lock}"
+INTEGRITY="${RIH_CHANGE_INTEL_INTEGRITY:-/usr/local/sbin/rih-change-intel-prod-integrity}"
+CI_INDEX="${REPO}/.data/change-intel/index.json"
+
+export PATH="${NODE_BINDIR}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export HOME="${HOME:-/root}"
+
+record_attempt() {
+  local outcome="$1"
+  local failure_class="${2:-}"
+  local args=(run change-intel -- record-attempt --outcome "$outcome" --cwd "$REPO")
+  if [[ -n "$failure_class" ]]; then
+    args+=(--failure-class "$failure_class")
+  fi
+  # Best-effort status write; never mask the original failure mode.
+  "$NPM_BIN" "${args[@]}" || echo "WARN: failed to record monitoring attempt ($outcome/$failure_class)" >&2
+}
+
+if [[ ! -x "$NODE_BIN" ]]; then
+  echo "FAIL: node not executable at $NODE_BIN" >&2
+  exit 1
+fi
+if [[ ! -x "$NPM_BIN" ]]; then
+  echo "FAIL: npm not executable at $NPM_BIN" >&2
+  exit 1
+fi
+if [[ ! -x "$INTEGRITY" ]]; then
+  echo "FAIL: missing scheduler production integrity: $INTEGRITY" >&2
+  exit 1
+fi
+
+cd "$REPO"
+
+if ! "$INTEGRITY"; then
+  record_attempt failure integrity
+  exit 1
+fi
+
+if [[ ! -f "$CI_INDEX" ]]; then
+  record_attempt failure not_initialized
+  echo "FAIL: Change Intelligence not initialized (missing index)" >&2
+  exit 1
+fi
+
+# Nonblocking single-instance lock: fail if another refresh holds the lock.
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  record_attempt failure lock
+  echo "FAIL: another Change Intelligence refresh holds the lock" >&2
+  exit 1
+fi
+
+echo "rih-change-intel-refresh: starting persisted refresh in $REPO"
+echo "node=$("$NODE_BIN" -v) npm=$("$NPM_BIN" -v)"
+echo "contention-source=string-confirmation"
+# Refresh CLI records success/failure monitoring status itself.
+exec "$NPM_BIN" run change-intel:refresh -- --contention-source string-confirmation

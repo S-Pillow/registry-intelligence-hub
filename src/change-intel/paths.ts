@@ -3,6 +3,7 @@ import { join } from "node:path";
 export const CHANGE_INTEL_ROOT_RELATIVE = ".data/change-intel";
 export const CHANGE_INTEL_INDEX_NAME = "index.json";
 export const CHANGE_INTEL_LATEST_FEED_NAME = "latest-feed.json";
+export const CHANGE_INTEL_MONITORING_STATUS_NAME = "monitoring-status.json";
 export const CHANGE_INTEL_OBSERVATIONS_DIR = "observations";
 export const CHANGE_INTEL_DIFFS_DIR = "diffs";
 
@@ -16,6 +17,10 @@ export function changeIntelIndexPath(cwd = process.cwd()): string {
 
 export function changeIntelLatestFeedPath(cwd = process.cwd()): string {
   return join(changeIntelRoot(cwd), CHANGE_INTEL_LATEST_FEED_NAME);
+}
+
+export function changeIntelMonitoringStatusPath(cwd = process.cwd()): string {
+  return join(changeIntelRoot(cwd), CHANGE_INTEL_MONITORING_STATUS_NAME);
 }
 
 export function changeIntelObservationsDir(cwd = process.cwd()): string {

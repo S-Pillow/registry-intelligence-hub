@@ -4,6 +4,64 @@ export const CHANGE_INTEL_STATE_VERSION = "change-intel-state/1.0.0" as const;
 export const CHANGE_INTEL_OBSERVATION_VERSION = "change-intel-observation/1.0.0" as const;
 export const CHANGE_INTEL_DIFF_VERSION = "change-intel-diff/1.0.0" as const;
 export const CHANGE_INTEL_FEED_VERSION = "change-intel-feed/1.0.0" as const;
+export const CHANGE_INTEL_MONITORING_STATUS_VERSION =
+  "change-intel-monitoring-status/1.0.0" as const;
+
+/**
+ * Daily refresh is scheduled near 13:15 UTC. A 36-hour stale threshold keeps one
+ * missed day visible as overdue without treating a same-day delay as failure.
+ */
+export const CHANGE_INTEL_STALE_AFTER_MS = 36 * 60 * 60 * 1000;
+
+export type ChangeIntelMonitoringAttemptOutcome = "success" | "failure" | "unknown";
+
+export type ChangeIntelMonitoringFailureClass =
+  | "integrity"
+  | "lock"
+  | "not_initialized"
+  | "acquisition"
+  | "persistence"
+  | "other";
+
+/** Operational sidecar — separate from immutable observations / LKG feed. */
+export type ChangeIntelMonitoringStatus = {
+  version: typeof CHANGE_INTEL_MONITORING_STATUS_VERSION;
+  lastAttemptAt: string;
+  lastAttemptOutcome: ChangeIntelMonitoringAttemptOutcome;
+  lastAttemptFailureClass: ChangeIntelMonitoringFailureClass | null;
+  /** Operator-safe summary only — never raw exceptions, paths, or secrets. */
+  lastAttemptFailureSummary: string | null;
+  /** Advanced only after a successful persisted check. */
+  lastSuccessfulCheckAt: string | null;
+};
+
+export type ChangeIntelFreshnessState =
+  | "recent-with-changes"
+  | "recent-without-changes"
+  | "overdue"
+  | "failed"
+  | "unknown"
+  | "missing"
+  | "invalid"
+  | "never-initialized";
+
+export type ChangeIntelFeedPresence =
+  | "ok"
+  | "missing"
+  | "invalid"
+  | "unreadable"
+  | "never-initialized";
+
+export type ChangeIntelFreshnessAssessment = {
+  state: ChangeIntelFreshnessState;
+  staleAfterMs: number;
+  lastSuccessfulCheckAt: string | null;
+  lastAttemptAt: string | null;
+  lastAttemptOutcome: ChangeIntelMonitoringAttemptOutcome | null;
+  hasMeaningfulChangesInLatestSuccessfulCheck: boolean | null;
+  primaryMessage: string;
+  secondaryMessage: string | null;
+};
 
 export type ChangeSourceType = "application" | "contention";
 
@@ -218,13 +276,19 @@ export type ChangeInvestigationView = {
  * UI feed: immutable ChangeIntelFeed plus read-time derived context.
  * Does not alter on-disk observations/diffs/feed JSON.
  */
-export type ChangeIntelPresentationFeed = ChangeIntelFeed & {
+/** Presentation enrichment without freshness (composed at load time). */
+export type ChangeIntelPresentationFeedBase = ChangeIntelFeed & {
   organizationSnapshotHash: string;
   organizationSnapshotGeneratedAt: string | null;
   /** Derived context keyed by changeId (latest + recent meaningful). */
   derivedByChangeId: Record<string, DerivedChangeContext>;
 };
 
+export type ChangeIntelPresentationFeed = ChangeIntelPresentationFeedBase & {
+  /** Read-time freshness — not persisted into latest-feed.json. */
+  freshness: ChangeIntelFreshnessAssessment;
+};
+
 export type ChangeIntelPresentationFeedState =
-  | { initialized: false }
+  | { initialized: false; freshness: ChangeIntelFreshnessAssessment }
   | ChangeIntelPresentationFeed;

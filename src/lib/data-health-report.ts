@@ -141,6 +141,12 @@ export type DataHealthSnapshot = {
     applicationSourceHash: string | null;
     contentionSourceHash: string | null;
     validationState: string;
+    freshnessState: string | null;
+    freshnessPrimaryMessage: string | null;
+    freshnessSecondaryMessage: string | null;
+    lastSuccessfulCheckAt: string | null;
+    lastAttemptAt: string | null;
+    lastAttemptOutcome: string | null;
   };
 };
 
@@ -549,6 +555,14 @@ export function buildDataHealthSnapshot(
     } | null;
     applicationSource?: { contentSha256?: string } | null;
     contentionSource?: { contentSha256?: string } | null;
+    freshness?: {
+      state: string;
+      primaryMessage: string;
+      secondaryMessage: string | null;
+      lastSuccessfulCheckAt: string | null;
+      lastAttemptAt: string | null;
+      lastAttemptOutcome: string | null;
+    } | null;
   },
 ): DataHealthSnapshot {
   const resolution = coerceHubRegistryDataResolution(resolutionInput);
@@ -665,6 +679,12 @@ export function buildDataHealthSnapshot(
       validationState: changeIntelligenceFeed?.initialized
         ? "initialized — latest feed readable from local change-intel state"
         : "not-initialized",
+      freshnessState: changeIntelligenceFeed?.freshness?.state ?? null,
+      freshnessPrimaryMessage: changeIntelligenceFeed?.freshness?.primaryMessage ?? null,
+      freshnessSecondaryMessage: changeIntelligenceFeed?.freshness?.secondaryMessage ?? null,
+      lastSuccessfulCheckAt: changeIntelligenceFeed?.freshness?.lastSuccessfulCheckAt ?? null,
+      lastAttemptAt: changeIntelligenceFeed?.freshness?.lastAttemptAt ?? null,
+      lastAttemptOutcome: changeIntelligenceFeed?.freshness?.lastAttemptOutcome ?? null,
     },
   };
 }

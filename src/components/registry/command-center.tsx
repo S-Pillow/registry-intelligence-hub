@@ -2486,7 +2486,17 @@ function CommandCenterActiveV2({
             organizationContentionPairs={organizationContentionPairs}
           />
         ) : view === "data-health" ? (
-          <DataHealthContent state={state} changeFeed={changeFeed.initialized ? changeFeed : { initialized: false }} />
+          <DataHealthContent
+            state={state}
+            changeFeed={
+              changeFeed.initialized
+                ? changeFeed
+                : {
+                    initialized: false,
+                    ...("freshness" in changeFeed ? { freshness: changeFeed.freshness } : {}),
+                  }
+            }
+          />
         ) : (
           <CommandCenterOrientationV2
             document={document}
@@ -2742,7 +2752,14 @@ function CommandCenterV1({
       ) : view === "data-health" ? (
         <DataHealthContent
           state={state}
-          changeFeed={changeFeed.initialized ? changeFeed : { initialized: false }}
+          changeFeed={
+            changeFeed.initialized
+              ? changeFeed
+              : {
+                  initialized: false,
+                  ...("freshness" in changeFeed ? { freshness: changeFeed.freshness } : {}),
+                }
+          }
         />
       ) : (
       <main className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6 lg:py-8">

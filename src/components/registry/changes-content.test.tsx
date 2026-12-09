@@ -38,7 +38,7 @@ describe("Changes surface", () => {
     const { zeroChangeFeed } = makeRepresentativeFeed();
     render(<ChangesContent feed={zeroChangeFeed} />);
     expect(screen.getByTestId("changes-zero-state")).toHaveTextContent(
-      /No public Application or official contention changes were detected/i,
+      /No public changes found in the latest successful check/i,
     );
     expect(screen.getByText(/Recent meaningful changes/i)).toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe("Changes surface", () => {
     const card = screen.getByTestId("cc-recent-changes");
     expect(card).toHaveAttribute("data-change-state", "zero");
     expect(screen.getByTestId("cc-recent-changes-status")).toHaveTextContent(
-      /No public Application or contention changes/i,
+      /No public changes found in the latest successful check/i,
     );
     expect(screen.getByTestId("cc-view-changes-cta")).toHaveAttribute("href", "/changes");
     expect(screen.queryByTestId("cc-recent-changes-top")).not.toBeInTheDocument();
