@@ -120,14 +120,14 @@ Organization resolution **enriches** Applicant intelligence; it is not a prerequ
 | Layer | Status |
 | --- | --- |
 | Repository | Product README and operational docs may advance independently of deployed application source |
-| Production application source | `360021d720dd9af0ba2a57d78325714dfcd5d3c5` (detached; verified 2026-11-26 UTC) |
+| Production application source | `ad5d3962a579e97f46b3f106f45677c10812760a` (detached; accepted DATA-04 activation 2026-12-09 UTC; later `0aed04e` is docs only) |
 | Reveal Day applications + official contention | **LIVE** (`REAL_SOURCE_READY`) |
 | Competitive Landscape | **LIVE** |
 | Organization concentration / contention-pair intelligence | **LIVE** (confirmed-subset disclosed) |
 | Change Intelligence | **LIVE** |
 | Registry Market publication | **LIVE** — baseline **1,319 / 1,113 / 206** |
 | Command Center Intelligence Pulse | **LIVE** |
-| Registration Forecast (experimental) | **LIVE** — attributed ActiveDNS-derived scenarios; see [`docs/registration-forecast-production-release.md`](docs/registration-forecast-production-release.md) |
+| Registration Forecast (experimental) | **LIVE** — Adjusted V2 primary using December `real-data-v2`; November Legacy retained; see [`docs/registration-forecast-production-release.md`](docs/registration-forecast-production-release.md) |
 | Source / licensing notices | **LIVE** — independence, third-party rights, methodology, and Apache-2.0 boundary |
 | MRR refresh automation | **NOT INSTALLED** |
 
@@ -137,7 +137,7 @@ Public forecast: https://forgeforward.app/tools/registry-intelligence-hub/foreca
 
 README showcase based on documentation checkpoint `9e18b15a149c05c69b987bbc3798f86c782b8321`.
 
-> Repository documentation/presentation commits may be ahead of the deployed application source. Production remains explicitly pinned to the accepted detached application SHA shown above; docs-only README changes do not require redeployment.
+> Repository documentation/presentation commits may be ahead of deployed application source. The application source above is the accepted DATA-04 activation identity, not a live host probe made for this README update. Docs-only commits do not require redeployment.
 
 ### Visual status
 

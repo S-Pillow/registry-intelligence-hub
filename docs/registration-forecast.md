@@ -2,6 +2,10 @@
 
 Experimental estimates of how many domains an eligible 2026 extension might hold approximately four years after launch.
 
+## Current publication (2026-12-09 UTC)
+
+The public primary at `/forecast` uses **Adjusted V2** with the December 7 ActiveDNS measured panel (`real-data-v2`); `/forecast/legacy` retains November 7 evidence and the archived Modern/Historic/Blend bands. This document's early v1 method, unavailable-demand state, preview gates and RIH-FCAST-07A preparation steps below describe historical stages, not the current production configuration. For current source, artifact, selector, disclosures and rollback facts, use [the production release record](registration-forecast-production-release.md) and [DATA-04 activation](registration-forecast-data-04/PRODUCTION-ACTIVATION.md).
+
 ## Method (inspiration, not a copy)
 
 Publicly described Toyroom approach: measure **suffix demand** (how many existing domains’ second-level labels equal/end with the applied-for word), then apply a transparent conversion band for word-like / compound strings:
@@ -22,7 +26,7 @@ Toyroom’s proprietary predictions are **not** displayed as RIH facts.
 - Label outputs as **estimates, not facts**
 - **Never** treat ICANN MRR TLD totals as suffix-demand counts
 
-## Current coverage (v1)
+## Historical coverage (v1; superseded by the current publication above)
 
 Route: `/forecast`
 

@@ -184,29 +184,28 @@ Also confirmed: empty Explore order stable; region/IDN filters work; Command Cen
 - Lightweight `command-center-forecast-entry` (“Open Registration Forecast”) sits on the classic Command Center title block and is **not shown** on the live Orientation V2 Command Center surface. Primary-nav Forecast satisfies the authorized acceptance path.
 
 
-## Current production release facts (observed)
+## Current production release facts (accepted DATA-04 activation, 2026-12-09 UTC)
+
+This table reflects the accepted activation record above; it is not a fresh independent host inspection. Earlier dated deployment and smoke sections below remain historical evidence for their stated dates.
 
 | Fact | Value |
 | --- | --- |
-| Production source (detached) | `a874c62a59d347b9478a80fd5105b552f44d0f89` (RIH-FCAST-METHOD-02B; PR #16 FF into `main`; public primary = Adjusted V2) |
-| Accepted catalog baseline embedded in artifact | `39f076cb63e9cc7a1341d5561125a32289c62357` (unchanged) |
-| Production BUILD_ID | `9b8uGex2TeF4c5dOsnKqN` |
+| Production source (detached) | `ad5d3962a579e97f46b3f106f45677c10812760a` (DATA-04, PR #18; later `0aed04e` is docs only) |
+| Production BUILD_ID | `nj7qICO-EdTlyTXyC3oBt` |
 | Primary experience | **`adjusted-v2`** via `RIH_FORECAST_PRIMARY_EXPERIENCE=adjusted-v2` |
-| Active publication release | **`real-data-v1`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v1` (**unchanged**) |
-| Real-data artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (**unchanged**) |
-| Real-data artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v1.json` |
-| Manifest identity | `experimental-registration-forecast-real-data-v1` (`src/lib/fixtures/forecast-real-data-02/release-manifest-real-data-v1.json`) |
+| Active publication release | **`real-data-v2`** via `RIH_FORECAST_PUBLICATION_RELEASE=real-data-v2` |
+| December publication artifact SHA-256 | `82918cd44231120deb733b913fb096c726e897daf9150fea22322f8bc2858940` |
+| December artifact path (host) | `.data/registration-forecast/publication/experimental-registration-forecast-real-data-v2.json` |
+| December source aggregate / derived fixture SHA-256 | `91e8627ea5697c679c170c1615300554001a48c05aa9428a7e9d879fda0298c5` / `2c6c3590eca3482eb899d060e77dbda9c46dd17d1ea7090e03e4c0a741c3644e` |
+| November rollback and Legacy artifact SHA-256 | `aaec35ef0d43f8cb969f079c4080f3d7359f395b26cb9a6fffbe09d350bbb11c` (retained, unchanged) |
 | Publication gate | **`RIH_FORECAST_PUBLICATION_ENABLED=1`** (live) |
-| Local preview gate | Off (`RIH_FORECAST_LOCAL_PREVIEW=0`) |
-| Adjusted V2 preview gate | Off (`RIH_FORECAST_ADJUSTED_V2_PREVIEW` unset) |
-| Public overview | https://forgeforward.app/tools/registry-intelligence-hub/forecast |
-| Legacy overview | https://forgeforward.app/tools/registry-intelligence-hub/forecast/legacy |
-| PM2 application | `registry-intelligence-hub` only (Node **22.23.2**; persisted via host ecosystem + `env_file` + `pm2 save`) |
-| SCD applications snapshot | `snap-aps-2026-applications-string-confirmation-v1` (present on host) |
+| Local / Adjusted V2 preview gates | Off (DATA-04 live acceptance) |
+| Public / Legacy overviews | https://forgeforward.app/tools/registry-intelligence-hub/forecast / https://forgeforward.app/tools/registry-intelligence-hub/forecast/legacy |
+| PM2 application | `registry-intelligence-hub` only; selectors persisted in env, ecosystem and PM2 dump |
+| SCD applications snapshot | `snap-aps-2026-applications-string-confirmation-v1` (unchanged) |
 | Browser payload SHA-256 | `0c33394b0e8eccfa615ba1eca532ca44eb38bfc3769e3d602d96d9eff3a31cbd` (unchanged) |
 | Application graph hash | `1d8ba53c6042e9ed13cf012b15ac1ec6b74eb2f272a548cf8c217fed8d2f80ad` (unchanged) |
-| ActiveDNS aggregate pin | `70d5b83733de86f8b9253b40f590e84fcefcecae9a72cc8495fc8aa2ce5d35a1` (seven-TLD panel incl. `.com`) |
-| Historic cohort | GA-anchored v2, **39** registries |
+| Historic cohort | GA-anchored v2, **39** registries (Legacy archive) |
 
 ### Observed model coverage
 
@@ -219,7 +218,7 @@ Also confirmed: empty Explore order stable; region/IDN filters work; Command Cen
 
 Selected current strings: **1,126**.
 
-### Accepted live HTTP / browser smoke (Builder-observed, 2026-11-30 UTC)
+### Historical live HTTP / browser smoke (Builder-observed, 2026-11-30 UTC)
 
 | Route | Result |
 | --- | --- |
