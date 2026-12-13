@@ -50,7 +50,8 @@ export function ForecastScenarioBars({
       aria-label={`Low ${scenarios.low}, Middle ${scenarios.middle}, High ${scenarios.high} experimental registration scenarios`}
     >
       {rows.map((row) => {
-        const widthPct = Math.max(2, Math.round((row.value / max) * 100));
+        const widthPct =
+          row.value === 0 ? 0 : Math.max(2, Math.round((row.value / max) * 100));
         return (
           <div key={row.key} className="grid grid-cols-[7.5rem_1fr_4.5rem] items-center gap-2">
             <span className="text-xs font-semibold text-slate-700">{row.label}</span>

@@ -26,6 +26,12 @@ function isRealDataRow(
   return "models" in row && "applicationIds" in row;
 }
 
+const FORECAST_MODEL_HEADING_LABELS = {
+  modern: "Modern",
+  historic: "Historic",
+  blend: "Blend",
+} as const;
+
 export function ForecastDetailContent({
   catalog,
   row,
@@ -105,7 +111,7 @@ export function ForecastDetailContent({
         <section className="mt-5 rounded border border-slate-200 bg-white p-4" data-testid="forecast-detail-scenarios">
           <h2 className="text-sm font-bold text-slate-950">
             Estimated registrations (Low / Middle / High)
-            {real ? " — Modern" : ""}
+            {real && row.scenarios ? ` — ${FORECAST_MODEL_HEADING_LABELS[real.activeModel]}` : ""}
           </h2>
           <div className="mt-3">
             <ForecastScenarioBars

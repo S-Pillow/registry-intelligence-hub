@@ -21,4 +21,13 @@ describe("ForecastScenarioBars", () => {
     expect(screen.getByTestId("forecast-scenario-unavailable")).toHaveTextContent(/not recommended/i);
     expect(screen.getByTestId("forecast-scenario-unavailable")).toHaveTextContent("5");
   });
+
+  it("draws no bar for a zero scenario", () => {
+    render(<ForecastScenarioBars scenarios={{ low: 0, middle: 4, high: 9 }} measuredDomainCount={3} />);
+    const widths = Array.from(
+      screen.getByTestId("forecast-scenario-bars").querySelectorAll<HTMLElement>("[style]"),
+    ).map((el) => el.style.width);
+    expect(widths[0]).toBe("0%");
+    expect(widths[1]).not.toBe("0%");
+  });
 });
