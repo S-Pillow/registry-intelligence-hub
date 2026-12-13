@@ -562,7 +562,9 @@ export function ContentionContent({
                     key={set.setId}
                     className="cursor-pointer border-b border-slate-100 hover:bg-emerald-50/40"
                     data-testid={`contention-row-${set.setId}`}
-                    onClick={() => {
+                    onClick={(e) => {
+                      // Let forecast links navigate without also opening the set.
+                      if ((e.target as HTMLElement).closest("a")) return;
                       setSelectedSetId(set.setId);
                       setDetailOpen(true);
                       syncUrl({ set: set.setId });
